@@ -8,7 +8,7 @@ import { rateLimit } from "@/lib/rate-limit";
 
 export async function markAllRead(): Promise<ActionResult> {
   const u = await requireUser();
-  run("UPDATE notifications SET read_at = datetime('now') WHERE user_id = ? AND read_at IS NULL", u.id);
+  await run("UPDATE notifications SET read_at = now() WHERE user_id = ? AND read_at IS NULL", u.id);
   revalidatePath("/", "layout");
   return ok("All caught up.");
 }
@@ -22,9 +22,9 @@ export async function shareTip(_: ActionResult | null, fd: FormData): Promise<Ac
   if (!(section in GUIDANCE_SECTIONS)) return fail("Choose a section.");
   if (title.length < 5 || title.length > 120 || body.length < 20 || body.length > 3000) return fail("Add a title (5–120) and tip (20–3000 characters).");
   if (url && !/^https:\/\/[^\s]+$/i.test(url)) return fail("Links must start with https://");
-  if (!rateLimit(`tip:${u.id}`, 5, 86400_000)) return fail("Tip limit reached for today.");
+  if (!(await rateLimit(`tip:${u.id}`, 5, 86400_000))) return fail("Tip limit reached for today.");
   // Student contributions are always labelled "student"; only admins create "official" entries.
-  run("INSERT INTO resources (section, title, body, url, source_type, author_id) VALUES (?,?,?,?, 'student', ?)", section, title, body, url || null, u.id);
+  await run("INSERT INTO resources (section, title, body, url, source_type, author_id) VALUES (?,?,?,?, 'student', ?)", section, title, body, url || null, u.id);
   revalidatePath("/guidance");
   return ok("Thanks for sharing!");
 }

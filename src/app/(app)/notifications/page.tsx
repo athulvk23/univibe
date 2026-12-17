@@ -13,7 +13,7 @@ type N = { id: number; type: string; title: string; body: string; link: string |
 
 export default async function NotificationsPage() {
   const u = await requireUser();
-  const items = all<N>("SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 100", u.id);
+  const items = await all<N>("SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 100", u.id);
   const unread = items.some((n) => !n.read_at);
   return (
     <div className="mx-auto max-w-2xl">

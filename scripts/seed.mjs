@@ -1,20 +1,21 @@
 // DEVELOPMENT-ONLY demo data. Every record is flagged is_demo = 1 (or belongs to a demo user)
-// and uses @demo.univibe.local emails. Safe to re-run: fixed IDs + INSERT OR IGNORE.
+// and uses @demo.univibe.local emails. Safe to re-run: fixed IDs + ON CONFLICT DO NOTHING.
+// Run against the DEV database only: npm run db:seed (reads .env.local).
 // Remove everything with: npm run db:unseed
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { dbPath } from "../db/migrate.mjs";
-import { openDb } from "../db/migrate.mjs";
+import { get, run, tx, end } from "./pg.mjs";
 
-if (process.env.NODE_ENV === "production") { console.error("Refusing to seed demo data in production."); process.exit(1); }
-const db = openDb();
-const run = (sql, ...p) => db.prepare(sql).run(...p);
+const PROD_REF = "uipqxwctktvdxmgofsin"; // Supabase project "univibe" (production)
+if (process.env.NODE_ENV === "production" || process.env.UNIVIBE_ENV === "production" || process.env.DATABASE_URL?.includes(PROD_REF)) { console.error("Refusing to seed demo data in production."); process.exit(1); }
 const pw = bcrypt.hashSync("Demo@1234", 10);
 // Admin password is random (never committed); saved to data/admin-credentials.txt, which is git-ignored.
-const credFile = path.join(path.dirname(dbPath()), "admin-credentials.txt");
-const adminPlain = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString("base64url") + "9a";
+fs.mkdirSync("data", { recursive: true });
+const credFile = path.join("data", "admin-credentials.txt");
+const saved = fs.existsSync(credFile) ? fs.readFileSync(credFile, "utf8").split(/\r?\n/)[1]?.trim() : "";
+const adminPlain = process.env.ADMIN_PASSWORD || saved || crypto.randomBytes(9).toString("base64url") + "9a";
 const adminPw = bcrypt.hashSync(adminPlain, 10);
 
 const S = [ // name, dept, degree, year, age, interests, skills, bio
@@ -48,19 +49,19 @@ const S = [ // name, dept, degree, year, age, interests, skills, bio
 const id = (i) => `demo-${String(i + 1).padStart(2, "0")}`;
 const email = (n) => n.toLowerCase().replace(/[^a-z ]/g, "").trim().replace(/\s+/g, ".") + "@demo.univibe.local";
 
-db.exec("BEGIN");
-try {
-  run("INSERT OR IGNORE INTO users (id, email, password_hash, email_verified_at, role, is_demo) VALUES ('demo-admin','admin@demo.univibe.local',?,datetime('now'),'admin',1)", adminPw);
-  if (!fs.existsSync(credFile)) { run("UPDATE users SET password_hash = ? WHERE id = 'demo-admin'", adminPw); fs.writeFileSync(credFile, 'admin@demo.univibe.local\n' + adminPlain + '\n'); }
-  run("INSERT OR IGNORE INTO profiles (user_id, full_name, age, department, degree, academic_year, bio, show_in_discover, verification_status) VALUES ('demo-admin','UniVibe Admin (demo)',25,'Other','Other',6,'Demo administrator account.',0,'verified')");
-  S.forEach(([name, dept, deg, yr, age, ints, skills, bio], i) => {
+await tx(async () => {
+  await run("INSERT INTO users (id, email, password_hash, email_verified_at, role, is_demo) VALUES ('demo-admin','admin@demo.univibe.local',?,now(),'admin',1) ON CONFLICT DO NOTHING", adminPw);
+  await run("UPDATE users SET password_hash = ? WHERE id = 'demo-admin'", adminPw); // keeps DB and saved file in step
+  fs.writeFileSync(credFile, 'admin@demo.univibe.local\n' + adminPlain + '\n');
+  await run("INSERT INTO profiles (user_id, full_name, age, department, degree, academic_year, bio, show_in_discover, verification_status) VALUES ('demo-admin','UniVibe Admin (demo)',25,'Other','Other',6,'Demo administrator account.',0,'verified') ON CONFLICT DO NOTHING");
+  for (const [i, [name, dept, deg, yr, age, ints, skills, bio]] of S.entries()) {
     const pending = i === S.length - 1;
-    run("INSERT OR IGNORE INTO users (id, email, password_hash, email_verified_at, is_demo, created_at) VALUES (?,?,?,datetime('now'),1,datetime('now', ?))", id(i), email(name), pw, `-${30 - i} days`);
-    run(`INSERT OR IGNORE INTO profiles (user_id, full_name, age, department, degree, academic_year, bio, interests, skills, visibility, verification_status)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?)`, id(i), name, age, dept, deg, yr, bio, JSON.stringify(ints), JSON.stringify(skills), i === 14 ? "connections" : "verified", pending ? "pending" : "verified");
-    if (pending) { if (!db.prepare("SELECT 1 FROM student_verifications WHERE user_id = ?").get(id(i))) run("INSERT INTO student_verifications (user_id, method, document_path) VALUES (?, 'id_card', NULL)", id(i)); }
-    else if (!db.prepare("SELECT 1 FROM student_verifications WHERE user_id = ?").get(id(i))) run("INSERT INTO student_verifications (user_id, method, status, reviewed_at) VALUES (?, 'email', 'approved', datetime('now'))", id(i));
-  });
+    await run("INSERT INTO users (id, email, password_hash, email_verified_at, is_demo, created_at) VALUES (?,?,?,now(),1,now() + ?::interval) ON CONFLICT DO NOTHING", id(i), email(name), pw, `-${30 - i} days`);
+    await run(`INSERT INTO profiles (user_id, full_name, age, department, degree, academic_year, bio, interests, skills, visibility, verification_status)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`, id(i), name, age, dept, deg, yr, bio, JSON.stringify(ints), JSON.stringify(skills), i === 14 ? "connections" : "verified", pending ? "pending" : "verified");
+    if (pending) { if (!(await get("SELECT 1 FROM student_verifications WHERE user_id = ?", id(i)))) await run("INSERT INTO student_verifications (user_id, method, document_path) VALUES (?, 'id_card', NULL)", id(i)); }
+    else if (!(await get("SELECT 1 FROM student_verifications WHERE user_id = ?", id(i)))) await run("INSERT INTO student_verifications (user_id, method, status, reviewed_at) VALUES (?, 'email', 'approved', now())", id(i));
+  }
 
   const mentors = [[1, "Placed final-year CSE · DSA, interviews & resume reviews", ["DSA", "Placements", "Resume"], "Weekday evenings", 4],
     [4, "Core mechanical internships & student startups", ["Internships", "Startups", "Core jobs"], "Weekends", 3],
@@ -69,9 +70,9 @@ try {
     [13, "Full-stack development and startup internships", ["Web Dev", "Internships"], "Sunday mornings", 3],
     [15, "VLSI careers and ECE electives", ["Electives", "VLSI", "Core jobs"], "Weekday evenings", 2],
     [17, "Competitive programming from zero to expert", ["Competitive Programming", "DSA"], "Daily, short chats", 5]];
-  for (const [i, h, a, av, max] of mentors) run("INSERT OR IGNORE INTO mentorship_profiles (user_id, headline, areas, availability, max_mentees) VALUES (?,?,?,?,?)", id(i), h, JSON.stringify(a), av, max);
+  for (const [i, h, a, av, max] of mentors) await run("INSERT INTO mentorship_profiles (user_id, headline, areas, availability, max_mentees) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING", id(i), h, JSON.stringify(a), av, max);
 
-  if (!db.prepare("SELECT 1 FROM questions WHERE is_demo = 1").get()) {
+  if (!(await get("SELECT 1 FROM questions WHERE is_demo = 1"))) {
     const Q = [
       [2, "electives", "Is the Machine Learning elective worth it in 5th sem if I've already done online courses?", "I've done Andrew Ng's course. Will the elective repeat the same things or go deeper? Also how heavy is the project component?"],
       [6, "academics", "How do I balance clubs and CGPA in first year?", "I joined three clubs and feel behind on Calculus. How did you all manage first year?"],
@@ -86,8 +87,8 @@ try {
       [7, "academics", "How important are minor projects for EEE students?", "Do they matter for placements or higher studies?"],
       [19, "placements", "What did your placement prep timeline look like?", "Starting 3rd year soon, want a realistic plan."],
     ];
-    const qIns = db.prepare("INSERT INTO questions (author_id, category, title, body, is_demo, created_at, updated_at) VALUES (?,?,?,?,1,datetime('now', ?),datetime('now', ?))");
-    const qIds = Q.map(([a, c, t, b], k) => { const ago = `-${(12 - k) * 9} hours`; return Number(qIns.run(id(a), c, t, b, ago, ago).lastInsertRowid); });
+    const qIds = [];
+    for (const [k, [a, c, t, b]] of Q.entries()) { const ago = `-${(12 - k) * 9} hours`; qIds.push((await get("INSERT INTO questions (author_id, category, title, body, is_demo, created_at, updated_at) VALUES (?,?,?,?,1,now() + ?::interval,now() + ?::interval) RETURNING id", id(a), c, t, b, ago, ago)).id); }
     const A = [
       [0, 9, "It goes deeper into the math and you implement algorithms from scratch — good if you want research. My experience; check the current syllabus with the department."],
       [0, 5, "The project is the best part. Pick a real dataset early."],
@@ -104,43 +105,43 @@ try {
       [9, 23, "Make sure they give you a certificate and real tasks, not just errands."],
       [11, 1, "3rd year: DSA daily + 1 big project. Summer: internship. 4th year start: mock interviews + revise CS fundamentals."],
     ];
-    const aIns = db.prepare("INSERT INTO answers (question_id, author_id, body) VALUES (?,?,?)");
-    const aIds = A.map(([q, a, b]) => Number(aIns.run(qIds[q], id(a), b).lastInsertRowid));
-    run("INSERT INTO comments (answer_id, author_id, body) VALUES (?,?,?)", aIds[0], id(2), "Thanks, that helps a lot!");
-    run("INSERT INTO comments (answer_id, author_id, body) VALUES (?,?,?)", aIds[4], id(0), "Any project ideas you'd recommend?");
-    run("INSERT INTO comments (answer_id, author_id, body) VALUES (?,?,?)", aIds[4], id(13), "Something you'd use yourself — a campus tool is a great start.");
-    for (const [a, u] of [[0, 0], [0, 2], [2, 6], [4, 0], [4, 24], [9, 21], [13, 19], [13, 0]]) run("INSERT OR IGNORE INTO helpful_votes (answer_id, user_id) VALUES (?,?)", aIds[a], id(u));
+    const aIds = [];
+    for (const [q, a, b] of A) aIds.push((await get("INSERT INTO answers (question_id, author_id, body) VALUES (?,?,?) RETURNING id", qIds[q], id(a), b)).id);
+    await run("INSERT INTO comments (answer_id, author_id, body) VALUES (?,?,?)", aIds[0], id(2), "Thanks, that helps a lot!");
+    await run("INSERT INTO comments (answer_id, author_id, body) VALUES (?,?,?)", aIds[4], id(0), "Any project ideas you'd recommend?");
+    await run("INSERT INTO comments (answer_id, author_id, body) VALUES (?,?,?)", aIds[4], id(13), "Something you'd use yourself — a campus tool is a great start.");
+    for (const [a, u] of [[0, 0], [0, 2], [2, 6], [4, 0], [4, 24], [9, 21], [13, 19], [13, 0]]) await run("INSERT INTO helpful_votes (answer_id, user_id) VALUES (?,?) ON CONFLICT DO NOTHING", aIds[a], id(u));
   }
 
   // Aarav (demo-01) is the main demo account: connections, requests, a chat, mentorship.
-  const conn = (a, b) => { const [x, y] = [id(a), id(b)].sort(); run("INSERT OR IGNORE INTO connections (user_a, user_b) VALUES (?,?)", x, y); run("INSERT OR IGNORE INTO conversations (user_a, user_b) VALUES (?,?)", x, y); return [x, y]; };
-  for (const b of [5, 13, 24]) conn(0, b);
-  conn(2, 17); conn(3, 12);
-  for (const s of [6, 18]) if (!db.prepare("SELECT 1 FROM connection_requests WHERE sender_id = ? AND receiver_id = ?").get(id(s), id(0)))
-    run("INSERT INTO connection_requests (sender_id, receiver_id) VALUES (?,?)", id(s), id(0));
-  const [x, y] = conn(0, 13);
-  const conv = db.prepare("SELECT id FROM conversations WHERE user_a = ? AND user_b = ?").get(x, y).id;
-  if (!db.prepare("SELECT 1 FROM messages WHERE conversation_id = ?").get(conv)) {
+  const conn = async (a, b) => { const [x, y] = [id(a), id(b)].sort(); await run("INSERT INTO connections (user_a, user_b) VALUES (?,?) ON CONFLICT DO NOTHING", x, y); await run("INSERT INTO conversations (user_a, user_b) VALUES (?,?) ON CONFLICT DO NOTHING", x, y); return [x, y]; };
+  for (const b of [5, 13, 24]) await conn(0, b);
+  await conn(2, 17); await conn(3, 12);
+  for (const s of [6, 18]) if (!(await get("SELECT 1 FROM connection_requests WHERE sender_id = ? AND receiver_id = ?", id(s), id(0))))
+    await run("INSERT INTO connection_requests (sender_id, receiver_id) VALUES (?,?)", id(s), id(0));
+  const [x, y] = await conn(0, 13);
+  const conv = (await get("SELECT id FROM conversations WHERE user_a = ? AND user_b = ?", x, y)).id;
+  if (!(await get("SELECT 1 FROM messages WHERE conversation_id = ?", conv))) {
     const msgs = [[13, "Hey Aarav! Saw you're into ML — are you going to the hackathon prep meetup?", "-50 minutes"], [0, "Hi Nikhil! Yes, planning to. Looking for a team actually 😅", "-45 minutes"],
       [13, "Perfect, we need someone for the ML part. Let's chat after class?", "-40 minutes"], [0, "Sounds good, see you near the food court at 5!", "-38 minutes"], [13, "👍 also check the Ask a Senior thread on internships, Diya's answer is gold", "-5 minutes"]];
-    for (const [s, b, t] of msgs) run("INSERT INTO messages (conversation_id, sender_id, body, created_at, read_at) VALUES (?,?,?,datetime('now', ?),?)", conv, id(s), b, t, t === "-5 minutes" ? null : "2026-01-01");
-    run("UPDATE conversations SET last_message_at = datetime('now','-5 minutes') WHERE id = ?", conv);
+    for (const [s, b, t] of msgs) await run("INSERT INTO messages (conversation_id, sender_id, body, created_at, read_at) VALUES (?,?,?,now() + ?::interval,?)", conv, id(s), b, t, t === "-5 minutes" ? null : "2026-01-01");
+    await run("UPDATE conversations SET last_message_at = now() - interval '5 minutes' WHERE id = ?", conv);
   }
-  if (!db.prepare("SELECT 1 FROM mentorship_requests WHERE mentee_id = ?").get(id(0)))
-    run("INSERT INTO mentorship_requests (mentee_id, mentor_id, goal, status, responded_at) VALUES (?,?,?, 'accepted', datetime('now'))", id(0), id(1), "Get interview-ready for a summer SDE internship by March.");
-  if (!db.prepare("SELECT 1 FROM mentorship_requests WHERE mentee_id = ?").get(id(6)))
-    run("INSERT INTO mentorship_requests (mentee_id, mentor_id, goal) VALUES (?,?,?)", id(6), id(13), "Learn full-stack basics and build my first project this semester.");
+  if (!(await get("SELECT 1 FROM mentorship_requests WHERE mentee_id = ?", id(0))))
+    await run("INSERT INTO mentorship_requests (mentee_id, mentor_id, goal, status, responded_at) VALUES (?,?,?, 'accepted', now())", id(0), id(1), "Get interview-ready for a summer SDE internship by March.");
+  if (!(await get("SELECT 1 FROM mentorship_requests WHERE mentee_id = ?", id(6))))
+    await run("INSERT INTO mentorship_requests (mentee_id, mentor_id, goal) VALUES (?,?,?)", id(6), id(13), "Learn full-stack basics and build my first project this semester.");
 
-  if (!db.prepare("SELECT 1 FROM events WHERE is_demo = 1").get()) {
+  if (!(await get("SELECT 1 FROM events WHERE is_demo = 1"))) {
     const E = [["Hackathon prep meetup (student-organised)", "Form teams and brainstorm ideas before upcoming hackathons.", "Tech Park, Room 401", 3, "Coding Club (demo)"],
       ["Beginner dance workshop", "No experience needed — just show up!", "Student Activity Centre", 5, "Dance Club (demo)"],
       ["Resume review evening", "Seniors review resumes one-on-one.", "Library seminar hall", 7, "Placement Prep Circle (demo)"],
       ["Photography walk around campus", "Golden-hour photo walk. Phone cameras welcome.", "Main gate", 9, "Photography Club (demo)"],
       ["Chess blitz tournament", "Casual 5-minute blitz rounds.", "Hostel common room", 12, "Chess Club (demo)"],
       ["Intro to open source", "Make your first pull request with mentors.", "Online", 15, "Open Source Society (demo)"]];
-    for (const [t, d, l, days, o] of E) run("INSERT INTO events (title, description, location, starts_at, organizer, is_demo) VALUES (?,?,?,datetime('now', ?, '+17 hours'),?,1)", t, d, l, `+${days} days`, o);
+    for (const [t, d, l, days, o] of E) await run("INSERT INTO events (title, description, location, starts_at, organizer, is_demo) VALUES (?,?,?,now() + ?::interval + interval '17 hours',?,1)", t, d, l, `+${days} days`, o);
   }
-  if (!db.prepare("SELECT 1 FROM resources WHERE is_demo = 1").get()) {
+  if (!(await get("SELECT 1 FROM resources WHERE is_demo = 1"))) {
     const R = [["semester", "How I plan each semester in one evening", "List every course, note internal assessment dates from the course plan, and block weekly study slots before the semester gets busy.", 1],
       ["placements", "A realistic DSA roadmap for placements", "Arrays → strings → hashing → two pointers → recursion → trees → graphs → DP. Two problems a day beats ten on Sunday.", 1],
       ["internships", "Cold emailing startups for internships", "Short email, one line on why them, link to one strong project. Follow up once after a week.", 13],
@@ -149,16 +150,16 @@ try {
       ["clubs", "How to pick clubs in first year", "Attend intro sessions for 3–4 clubs, then commit to one technical and one non-technical.", 3],
       ["electives", "Choosing electives: questions to ask seniors", "Ask about workload, project type, and how it connects to your career goal — not just which is 'easy'.", 15],
       ["faq", "Where do I find my official academic calendar?", "Check the official SRMIST website and your department notices — student advice here can go out of date.", 1]];
-    for (const [s, t, b, a] of R) run("INSERT INTO resources (section, title, body, source_type, author_id, is_demo) VALUES (?,?,?, 'student', ?, 1)", s, t, b, id(a));
+    for (const [s, t, b, a] of R) await run("INSERT INTO resources (section, title, body, source_type, author_id, is_demo) VALUES (?,?,?, 'student', ?, 1)", s, t, b, id(a));
   }
-  if (!db.prepare("SELECT 1 FROM announcements WHERE created_by = 'demo-admin'").get())
-    run("INSERT INTO announcements (title, body, created_by) VALUES (?,?, 'demo-admin')", "Welcome to UniVibe (demo data)", "This is sample content for local development. Swipe in Discover to find your people!");
-  if (!db.prepare("SELECT 1 FROM notifications WHERE user_id = ?").get(id(0))) {
+  if (!(await get("SELECT 1 FROM announcements WHERE created_by = 'demo-admin'")))
+    await run("INSERT INTO announcements (title, body, created_by) VALUES (?,?, 'demo-admin')", "Welcome to UniVibe (demo data)", "This is sample content for local development. Swipe in Discover to find your people!");
+  if (!(await get("SELECT 1 FROM notifications WHERE user_id = ?", id(0)))) {
     const N = [["connection_request", "Arjun Menon wants to connect", "", "/connections?tab=incoming"], ["connection_request", "Tanvi Shah wants to connect", "", "/connections?tab=incoming"],
       ["question_reply", "Nikhil Joshi answered your question", "When should 2nd-year CSE students start applying…", "/ask"], ["message", "New message from Nikhil Joshi", "👍 also check the Ask a Senior thread…", `/messages/${conv}`]];
-    for (const [t, ti, b, l] of N) run("INSERT INTO notifications (user_id, type, title, body, link) VALUES (?,?,?,?,?)", id(0), t, ti, b, l);
+    for (const [t, ti, b, l] of N) await run("INSERT INTO notifications (user_id, type, title, body, link) VALUES (?,?,?,?,?)", id(0), t, ti, b, l);
   }
-  if (!db.prepare("SELECT 1 FROM reports").get()) run("INSERT INTO reports (reporter_id, target_type, target_id, reason, details) VALUES (?, 'user', ?, 'Spam or scam', 'Demo report: kept sending assignment-help ads.')", id(3), id(19));
-  db.exec("COMMIT");
-  console.log(`Seeded demo data: ${S.length} students + 1 admin.\n  Student login: aarav.sharma@demo.univibe.local / Demo@1234\n  Admin login:   admin@demo.univibe.local / password in data/admin-credentials.txt`);
-} catch (e) { db.exec("ROLLBACK"); throw e; }
+  if (!(await get("SELECT 1 FROM reports"))) await run("INSERT INTO reports (reporter_id, target_type, target_id, reason, details) VALUES (?, 'user', ?, 'Spam or scam', 'Demo report: kept sending assignment-help ads.')", id(3), id(19));
+});
+await end();
+console.log(`Seeded demo data: ${S.length} students + 1 admin.\n  Student login: aarav.sharma@demo.univibe.local / Demo@1234\n  Admin login:   admin@demo.univibe.local / password in data/admin-credentials.txt`);

@@ -16,7 +16,7 @@ export default async function MentorsPage({ searchParams }: { searchParams: Prom
   const u = await requireVerified();
   const sp = await searchParams;
   const tab = sp.tab ?? "find";
-  const pendingForMe = get<{ c: number }>("SELECT count(*) c FROM mentorship_requests WHERE mentor_id = ? AND status = 'pending'", u.id)!.c;
+  const pendingForMe = (await get<{ c: number }>("SELECT count(*) c FROM mentorship_requests WHERE mentor_id = ? AND status = 'pending'", u.id))!.c;
   const tabs = [
     { key: "find", label: "Find a mentor", href: "/mentors" },
     { key: "mine", label: "My mentorships", href: "/mentors?tab=mine", count: pendingForMe },
@@ -27,7 +27,7 @@ export default async function MentorsPage({ searchParams }: { searchParams: Prom
   if (tab === "mine") {
     const q = (col: string, other: string) => all<R>(`SELECT r.id, r.goal, r.status, r.created_at, r.${other} other, p.full_name, p.avatar_path, p.department
       FROM mentorship_requests r JOIN profiles p ON p.user_id = r.${other} WHERE r.${col} = ? AND r.status IN ('pending','accepted') ORDER BY r.status, r.id DESC`, u.id);
-    const asMentee = q("mentee_id", "mentor_id"), asMentor = q("mentor_id", "mentee_id");
+    const [asMentee, asMentor] = await Promise.all([q("mentee_id", "mentor_id"), q("mentor_id", "mentee_id")]);
     const row = (r: R, role: "mentor" | "mentee") => (
       <Card key={r.id} className="p-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -57,7 +57,7 @@ export default async function MentorsPage({ searchParams }: { searchParams: Prom
       </div>
     );
   } else if (tab === "become") {
-    const mp = get<{ headline: string; areas: string; availability: string; max_mentees: number; is_active: number }>("SELECT * FROM mentorship_profiles WHERE user_id = ?", u.id);
+    const mp = await get<{ headline: string; areas: string; availability: string; max_mentees: number; is_active: number }>("SELECT * FROM mentorship_profiles WHERE user_id = ?", u.id);
     body = u.academic_year < 2 && u.role !== "admin" ? (
       <EmptyState icon={<GraduationCap className="size-6" />} title="Mentoring opens from 2nd year" text="For now, find a senior mentor — you'll be able to pay it forward soon." />
     ) : (
@@ -73,7 +73,7 @@ export default async function MentorsPage({ searchParams }: { searchParams: Prom
       </Card>
     );
   } else {
-    const mentors = all<M>(`SELECT m.*, p.full_name, p.department, p.academic_year, p.avatar_path, u.is_demo,
+    const mentors = await all<M>(`SELECT m.*, p.full_name, p.department, p.academic_year, p.avatar_path, u.is_demo,
         (SELECT count(*) FROM mentorship_requests r WHERE r.mentor_id = m.user_id AND r.status = 'accepted') active
       FROM mentorship_profiles m JOIN profiles p ON p.user_id = m.user_id JOIN users u ON u.id = m.user_id
       WHERE m.is_active = 1 AND u.status = 'active' AND m.user_id <> ? AND p.verification_status = 'verified'

@@ -4,15 +4,17 @@
 |---|---|
 | Framework | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript |
 | Styling | Tailwind CSS v4, custom tokens in `src/app/globals.css`, components in `src/components/ui.tsx` |
-| Database | SQLite via `node:sqlite` at `data/univibe.db` (WAL, foreign keys ON) |
-| Migrations | `db/migrations/NNN_*.sql`, applied once each in order by `db/migrate.mjs` (tracked in `schema_migrations`) |
+| Database | Supabase Postgres (Mumbai). Projects: **univibe** (production) and **univibe-dev**. Accessed with `postgres` (postgres.js) via the session pooler (port 5432) as role `univibe_app` |
+| Schema | `db/postgres/001_init.sql` |
 | Auth | Own implementation: bcrypt (cost 12) password hashes, random 256-bit session tokens stored as SHA-256 hashes, httpOnly SameSite=Lax cookie, 30-day expiry |
-| Email | Dev transport writes to `dev_mailbox` table, viewable at `/dev/mailbox` (disabled in production) |
-| Realtime | Chat polls `/api/conversations/[id]/messages` every 2.5 s |
-| Files | `data/uploads/{avatars,ids}` outside `public/`; type checked by magic bytes; served only through authorized route handlers |
+| Email | SMTP via nodemailer when `SMTP_*` is set; otherwise the `dev_mailbox` table, viewable at `/dev/mailbox` (in production only with `ENABLE_TEST_MAILBOX=1`) |
+| Realtime | Chat polls `/api/conversations/[id]/messages`: 2.5 s while active, slowing to 15 s when idle, paused in the background |
+| Rate limits | `rate_events` table, shared by all server instances |
+| Hosting | Vercel (region `bom1`, see `vercel.json`) |
+| Files | `files` table (bytea, max 3 MB); type checked by magic bytes; served only through authorized route handlers |
 
 ## Authorization model
-There is no row-level security in SQLite, so **every** server action and route handler re-checks access on the server:
+The database is reachable only from the app's server. Every table has row-level security on, with a single policy for `univibe_app`; Supabase's public `anon`/`authenticated` roles have no grants, so the public Supabase API exposes nothing. **Every** server action and route handler re-checks access on the server:
 - `requireUser` / `requireVerified` / `requireAdmin` in `src/lib/auth.ts` (DB lookup per request; suspended/removed users lose access immediately).
 - Messaging: `conversationPeer` (membership) + `canSend` (accepted connection, no block, peer active) in `src/lib/messaging.ts`.
 - Writes are scoped by the session user (`WHERE author_id = ?`, `WHERE sender_id = ?`), never by an id from the client.
@@ -21,5 +23,5 @@ There is no row-level security in SQLite, so **every** server action and route h
 ## Key tables
 users, profiles, sessions, auth_tokens, student_verifications, connection_requests, connections (user_a < user_b), swipe_passes, blocked_users, reports, mentorship_profiles, mentorship_requests, questions, answers, comments, helpful_votes, conversations, messages, notifications, events, resources, announcements, admin_audit_logs, dev_mailbox.
 
-## Moving to Supabase later
-The SQL is close to Postgres. To migrate: translate `db/migrations/001_init.sql` (TEXT dates → timestamptz, INTEGER booleans → boolean, `json_each` → jsonb), replace `src/lib/auth.ts` with Supabase Auth, add RLS policies mirroring the checks above, and swap `src/lib/db.ts` for a Postgres client.
+## College-email verification
+A college address auto-verifies a student only when real email delivery is configured (or in development). Without SMTP, nothing proves the person owns the address, so in production everyone verifies with an ID card reviewed by an admin.

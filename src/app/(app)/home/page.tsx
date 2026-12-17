@@ -11,17 +11,17 @@ export const metadata = { title: "Home" };
 
 export default async function HomePage() {
   const u = await requireVerified();
-  const myInterests = list(get<{ interests: string }>("SELECT interests FROM profiles WHERE user_id = ?", u.id)?.interests);
-  const recs = findStudents(u.id, myInterests, { deck: true, limit: 4 });
-  const questions = all<{ id: number; title: string; category: string; created_at: string; answers: number }>(
+  const myInterests = list((await get<{ interests: string }>("SELECT interests FROM profiles WHERE user_id = ?", u.id))?.interests);
+  const recs = await findStudents(u.id, myInterests, { deck: true, limit: 4 });
+  const questions = await all<{ id: number; title: string; category: string; created_at: string; answers: number }>(
     `SELECT q.id, q.title, q.category, q.created_at, (SELECT count(*) FROM answers a WHERE a.question_id = q.id) answers FROM questions q WHERE q.status = 'visible' ORDER BY q.created_at DESC LIMIT 4`);
-  const events = all<{ id: number; title: string; location: string; starts_at: string; organizer: string; is_demo: number }>(
-    "SELECT * FROM events WHERE starts_at >= datetime('now') ORDER BY starts_at LIMIT 4");
-  const mentors = all<{ user_id: string; headline: string; full_name: string; avatar_path: string | null }>(
+  const events = await all<{ id: number; title: string; location: string; starts_at: string; organizer: string; is_demo: number }>(
+    "SELECT * FROM events WHERE starts_at >= now() ORDER BY starts_at LIMIT 4");
+  const mentors = await all<{ user_id: string; headline: string; full_name: string; avatar_path: string | null }>(
     `SELECT m.user_id, m.headline, p.full_name, p.avatar_path FROM mentorship_profiles m JOIN profiles p ON p.user_id = m.user_id JOIN users u ON u.id = m.user_id
      WHERE m.is_active = 1 AND m.user_id <> ? AND u.status = 'active' ORDER BY random() LIMIT 3`, u.id);
-  const announcement = get<{ title: string; body: string; created_at: string }>("SELECT title, body, created_at FROM announcements ORDER BY id DESC LIMIT 1");
-  const activity = all<{ title: string; link: string | null; created_at: string }>("SELECT title, link, created_at FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 4", u.id);
+  const announcement = await get<{ title: string; body: string; created_at: string }>("SELECT title, body, created_at FROM announcements ORDER BY id DESC LIMIT 1");
+  const activity = await all<{ title: string; link: string | null; created_at: string }>("SELECT title, link, created_at FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 4", u.id);
   const hour = Number(new Date().toLocaleString("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }));
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const quick = [

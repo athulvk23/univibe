@@ -15,7 +15,7 @@ export default async function GuidancePage({ searchParams }: { searchParams: Pro
   await requireVerified();
   const sp = await searchParams;
   const section = sp.s && sp.s in GUIDANCE_SECTIONS ? sp.s : undefined;
-  const items = all<R>(`SELECT r.*, p.full_name FROM resources r LEFT JOIN profiles p ON p.user_id = r.author_id
+  const items = await all<R>(`SELECT r.*, p.full_name FROM resources r LEFT JOIN profiles p ON p.user_id = r.author_id
     ${section ? "WHERE r.section = ?" : ""} ORDER BY r.source_type = 'official' DESC, r.created_at DESC LIMIT 100`, ...(section ? [section] : []));
   return (
     <>

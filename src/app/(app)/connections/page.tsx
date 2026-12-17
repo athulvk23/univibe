@@ -29,7 +29,7 @@ function Row({ p, children }: { p: P; children: React.ReactNode }) {
 export default async function ConnectionsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const u = await requireVerified();
   const tab = (await searchParams).tab ?? "friends";
-  const incoming = all<P>(`SELECT ${SEL}, r.id rid, r.created_at at FROM connection_requests r JOIN profiles p ON p.user_id = r.sender_id JOIN users u ON u.id = p.user_id WHERE r.receiver_id = ? AND r.status = 'pending' ORDER BY r.id DESC`, u.id);
+  const incoming = await all<P>(`SELECT ${SEL}, r.id rid, r.created_at at FROM connection_requests r JOIN profiles p ON p.user_id = r.sender_id JOIN users u ON u.id = p.user_id WHERE r.receiver_id = ? AND r.status = 'pending' ORDER BY r.id DESC`, u.id);
   const tabs = [
     { key: "friends", label: "Connections", href: "/connections" },
     { key: "incoming", label: "Requests", href: "/connections?tab=incoming", count: incoming.length },
@@ -45,17 +45,17 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
       </Row>
     )) : <EmptyState icon={<Inbox className="size-6" />} title="No pending requests" text="When someone wants to connect, you'll see it here." />;
   } else if (tab === "sent") {
-    const sent = all<P>(`SELECT ${SEL}, r.id rid, r.created_at at FROM connection_requests r JOIN profiles p ON p.user_id = r.receiver_id JOIN users u ON u.id = p.user_id WHERE r.sender_id = ? AND r.status = 'pending' ORDER BY r.id DESC`, u.id);
+    const sent = await all<P>(`SELECT ${SEL}, r.id rid, r.created_at at FROM connection_requests r JOIN profiles p ON p.user_id = r.receiver_id JOIN users u ON u.id = p.user_id WHERE r.sender_id = ? AND r.status = 'pending' ORDER BY r.id DESC`, u.id);
     body = sent.length ? sent.map((p) => (
       <Row key={p.rid} p={p}><ActionForm action={withdrawRequest}><input type="hidden" name="id" value={p.rid} /><Submit variant="secondary" size="sm">Withdraw</Submit></ActionForm></Row>
     )) : <EmptyState icon={<Send className="size-6" />} title="No sent requests" text="Requests you send from Discover appear here until they're answered." />;
   } else if (tab === "blocked") {
-    const blocked = all<P>(`SELECT ${SEL}, b.created_at at FROM blocked_users b JOIN profiles p ON p.user_id = b.blocked_id JOIN users u ON u.id = p.user_id WHERE b.blocker_id = ?`, u.id);
+    const blocked = await all<P>(`SELECT ${SEL}, b.created_at at FROM blocked_users b JOIN profiles p ON p.user_id = b.blocked_id JOIN users u ON u.id = p.user_id WHERE b.blocker_id = ?`, u.id);
     body = blocked.length ? blocked.map((p) => (
       <Row key={p.id} p={p}><ActionForm action={unblockUser}><input type="hidden" name="target" value={p.id} /><Submit variant="secondary" size="sm">Unblock</Submit></ActionForm></Row>
     )) : <EmptyState icon={<Ban className="size-6" />} title="No blocked users" text="People you block can't see you, message you or send requests." />;
   } else {
-    const friends = all<P>(`SELECT ${SEL}, c.created_at at FROM connections c JOIN profiles p ON p.user_id = CASE WHEN c.user_a = ?1 THEN c.user_b ELSE c.user_a END JOIN users u ON u.id = p.user_id
+    const friends = await all<P>(`SELECT ${SEL}, c.created_at at FROM connections c JOIN profiles p ON p.user_id = CASE WHEN c.user_a = ?1 THEN c.user_b ELSE c.user_a END JOIN users u ON u.id = p.user_id
       WHERE (c.user_a = ?1 OR c.user_b = ?1) AND u.status = 'active' ORDER BY c.created_at DESC`, u.id);
     body = friends.length ? friends.map((p) => (
       <Row key={p.id} p={p}>

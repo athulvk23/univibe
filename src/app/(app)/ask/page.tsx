@@ -15,10 +15,10 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const where = ["q.status = 'visible'", `q.author_id NOT IN (SELECT blocked_id FROM blocked_users WHERE blocker_id = ?)`];
   const params: (string | number)[] = [u.id];
-  if (sp.q) { where.push("(q.title LIKE ? OR q.body LIKE ?)"); params.push(`%${sp.q}%`, `%${sp.q}%`); }
+  if (sp.q) { where.push("(q.title ILIKE ? OR q.body ILIKE ?)"); params.push(`%${sp.q}%`, `%${sp.q}%`); }
   if (sp.cat && sp.cat in CATEGORIES) { where.push("q.category = ?"); params.push(sp.cat); }
   if (sp.mine) { where.push("q.author_id = ?"); params.push(u.id); }
-  const qs = all<Q>(`SELECT q.id, q.title, q.body, q.category, q.created_at, q.is_demo, p.full_name, p.academic_year,
+  const qs = await all<Q>(`SELECT q.id, q.title, q.body, q.category, q.created_at, q.is_demo, p.full_name, p.academic_year,
       (SELECT count(*) FROM answers a WHERE a.question_id = q.id AND a.status = 'visible') answers
     FROM questions q JOIN profiles p ON p.user_id = q.author_id WHERE ${where.join(" AND ")} ORDER BY q.created_at DESC LIMIT 100`, ...params);
   const chip = (key: string | undefined, label: string) => (

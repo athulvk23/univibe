@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireVerified } from "@/lib/auth";
-import { get } from "@/lib/db";
+import { get, intId } from "@/lib/db";
 import { conversationPeer } from "@/lib/messaging";
 import { isBlockedEither } from "@/lib/social";
 import { Avatar } from "@/components/ui";
@@ -11,10 +11,10 @@ import { Chat } from "./chat";
 export const metadata = { title: "Chat" };
 export default async function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
   const u = await requireVerified();
-  const id = Number((await params).id);
-  const peer = conversationPeer(u.id, id);
-  if (!peer || isBlockedEither(u.id, peer)) notFound();
-  const p = get<{ full_name: string; avatar_path: string | null; department: string }>("SELECT full_name, avatar_path, department FROM profiles WHERE user_id = ?", peer)!;
+  const id = intId((await params).id);
+  const peer = await conversationPeer(u.id, id);
+  if (!peer || await isBlockedEither(u.id, peer)) notFound();
+  const p = (await get<{ full_name: string; avatar_path: string | null; department: string }>("SELECT full_name, avatar_path, department FROM profiles WHERE user_id = ?", peer))!;
   return (
     <div className="-mx-4 -mt-6 flex h-[calc(100dvh-8.5rem)] flex-col bg-surface lg:mx-0 lg:mt-0 lg:h-[calc(100dvh-5rem)] lg:rounded-2xl lg:border lg:border-zinc-200">
       <div className="flex items-center gap-3 border-b border-zinc-200 px-4 py-3">

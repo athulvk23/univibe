@@ -16,12 +16,12 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   const u = await requireVerified();
   const sp = await searchParams;
   const view = sp.view === "browse" ? "browse" : "swipe";
-  const myInterests = list(get<{ interests: string }>("SELECT interests FROM profiles WHERE user_id = ?", u.id)?.interests);
-  const made = get<{ c: number }>("SELECT count(*) c FROM connections WHERE (user_a = ?1 OR user_b = ?1) AND created_at > datetime('now','-7 days')", u.id)?.c ?? 0;
+  const myInterests = list((await get<{ interests: string }>("SELECT interests FROM profiles WHERE user_id = ?", u.id))?.interests);
+  const made = (await get<{ c: number }>("SELECT count(*) c FROM connections WHERE (user_a = ?1 OR user_b = ?1) AND created_at > (now() - interval '7 days')", u.id))?.c ?? 0;
   const tabs = [{ key: "swipe", label: "Quick connect", href: "/discover" }, { key: "browse", label: "Search & filter", href: "/discover?view=browse" }];
 
   if (view === "swipe") {
-    const deck = findStudents(u.id, myInterests, { deck: true, limit: 40 });
+    const deck = await findStudents(u.id, myInterests, { deck: true, limit: 40 });
     return (
       <>
         <PageHeader title="Discover students" subtitle="Swipe right to connect, left to skip. Mutual = connected." />
@@ -31,14 +31,14 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
     );
   }
 
-  const students = findStudents(u.id, myInterests, { q: sp.q, department: sp.department, degree: sp.degree, year: sp.year, interest: sp.interest, skill: sp.skill, mentor: sp.mentor === "1" });
+  const students = await findStudents(u.id, myInterests, { q: sp.q, department: sp.department, degree: sp.degree, year: sp.year, interest: sp.interest, skill: sp.skill, mentor: sp.mentor === "1" });
   const statusRows = new Map<string, string>();
   for (const s of students) {
-    const st = get<{ s: string }>(`SELECT CASE
+    const st = (await get<{ s: string }>(`SELECT CASE
         WHEN EXISTS (SELECT 1 FROM connections WHERE (user_a = ?1 AND user_b = ?2) OR (user_a = ?2 AND user_b = ?1)) THEN 'connected'
         WHEN EXISTS (SELECT 1 FROM connection_requests WHERE sender_id = ?1 AND receiver_id = ?2 AND status = 'pending') THEN 'sent'
         WHEN EXISTS (SELECT 1 FROM connection_requests WHERE sender_id = ?2 AND receiver_id = ?1 AND status = 'pending') THEN 'received'
-        ELSE 'none' END s`, u.id, s.id)!.s;
+        ELSE 'none' END s`, u.id, s.id))!.s;
     statusRows.set(s.id, st);
   }
   return (

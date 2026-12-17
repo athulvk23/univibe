@@ -8,17 +8,19 @@
     "start": "next start -p 3000",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "db:migrate": "node -e \"import('./db/migrate.mjs').then(m=>{m.openDb();console.log('Migrations applied')})\"",
-    "db:seed": "node scripts/seed.mjs",
-    "db:unseed": "node scripts/unseed.mjs",
-    "test:security": "node scripts/security-test.mjs",
-    "test:e2e": "playwright test"
+    "db:seed": "node --env-file=.env.local scripts/seed.mjs",
+    "db:unseed": "node --env-file=.env.local scripts/unseed.mjs",
+    "test:security": "node --env-file=.env.local scripts/security-test.mjs",
+    "test:e2e": "playwright test",
+    "lint:async": "eslint -c eslint.async.config.mjs src"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",
+    "nodemailer": "^10.6.7",
+    "postgres": "^4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "^4.6.7"
@@ -27,6 +29,7 @@
     "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { all, get } from "@/lib/db";
+import { all, get, intId } from "@/lib/db";
 import { timeAgo } from "@/lib/utils";
 import { GUIDANCE_SECTIONS, CATEGORIES } from "@/lib/constants";
 import { reviewVerification, setUserStatus, resolveReport, moderateContent, postAnnouncement, createEvent, createOfficialResource, deleteResource } from "@/app/actions/admin";
@@ -8,15 +8,15 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { Badge, Card, Field, Input, PageHeader, Select, Tabs, Textarea, DemoBadge } from "@/components/ui";
 
 export const metadata = { title: "Admin" };
-const n = (sql: string) => get<{ c: number }>(sql)?.c ?? 0;
+const n = async (sql: string) => (await get<{ c: number }>(sql))?.c ?? 0;
 const Hidden = ({ name, value }: { name: string; value: string | number }) => <input type="hidden" name={name} value={value} />;
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const tab = sp.tab ?? "overview";
-  const pending = n("SELECT count(*) c FROM student_verifications WHERE status = 'pending'");
-  const openReports = n("SELECT count(*) c FROM reports WHERE status = 'open'");
+  const pending = await n("SELECT count(*) c FROM student_verifications WHERE status = 'pending'");
+  const openReports = await n("SELECT count(*) c FROM reports WHERE status = 'open'");
   const tabs = [
     { key: "overview", label: "Overview", href: "/admin" },
     { key: "verifications", label: "Verifications", href: "/admin?tab=verifications", count: pending },
@@ -29,7 +29,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   let body: React.ReactNode;
 
   if (tab === "verifications") {
-    const rows = all<{ id: number; user_id: string; document_path: string | null; created_at: string; full_name: string; email: string; department: string; academic_year: number }>(
+    const rows = await all<{ id: number; user_id: string; document_path: string | null; created_at: string; full_name: string; email: string; department: string; academic_year: number }>(
       `SELECT v.id, v.user_id, v.created_at, v.document_path, p.full_name, u.email, p.department, p.academic_year FROM student_verifications v JOIN profiles p ON p.user_id = v.user_id JOIN users u ON u.id = v.user_id WHERE v.status = 'pending' ORDER BY v.id`);
     body = rows.length === 0 ? <p className="text-sm text-zinc-500">No pending ID verifications. 🎉</p> : rows.map((r) => (
       <Card key={r.id} className="p-5">
@@ -45,9 +45,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </Card>
     ));
   } else if (tab === "users") {
-    const users = all<{ id: string; email: string; role: string; status: string; is_demo: number; created_at: string; full_name: string; verification_status: string }>(
+    const users = await all<{ id: string; email: string; role: string; status: string; is_demo: number; created_at: string; full_name: string; verification_status: string }>(
       `SELECT u.id, u.email, u.role, u.status, u.is_demo, u.created_at, p.full_name, p.verification_status FROM users u JOIN profiles p ON p.user_id = u.id
-       ${sp.q ? "WHERE p.full_name LIKE ?1 OR u.email LIKE ?1" : ""} ORDER BY u.created_at DESC LIMIT 200`, ...(sp.q ? [`%${sp.q}%`] : []));
+       ${sp.q ? "WHERE p.full_name ILIKE ?1 OR u.email ILIKE ?1" : ""} ORDER BY u.created_at DESC LIMIT 200`, ...(sp.q ? [`%${sp.q}%`] : []));
     body = (
       <>
         <form className="mb-3"><Hidden name="tab" value="users" /><Input name="q" defaultValue={sp.q} placeholder="Search name or email" /></form>
@@ -76,24 +76,27 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </>
     );
   } else if (tab === "reports") {
-    const reports = all<{ id: number; target_type: string; target_id: string; reason: string; details: string; status: string; created_at: string; reporter: string }>(
+    const reports = await all<{ id: number; target_type: string; target_id: string; reason: string; details: string; status: string; created_at: string; reporter: string }>(
       `SELECT r.*, p.full_name reporter FROM reports r JOIN profiles p ON p.user_id = r.reporter_id ORDER BY r.status = 'open' DESC, r.id DESC LIMIT 100`);
-    const preview = (t: string, id: string) => {
-      if (t === "message") return get<{ body: string }>("SELECT body FROM messages WHERE id = ?", Number(id))?.body;
-      if (t === "question") return get<{ title: string }>("SELECT title FROM questions WHERE id = ?", Number(id))?.title;
-      if (t === "answer") return get<{ body: string }>("SELECT body FROM answers WHERE id = ?", Number(id))?.body;
-      return get<{ full_name: string }>("SELECT full_name FROM profiles WHERE user_id = ?", id)?.full_name;
+    const previewOf = async (t: string, id: string) => {
+      if (t === "message") return (await get<{ body: string }>("SELECT body FROM messages WHERE id = ?", intId(id)))?.body;
+      if (t === "question") return (await get<{ title: string }>("SELECT title FROM questions WHERE id = ?", intId(id)))?.title;
+      if (t === "answer") return (await get<{ body: string }>("SELECT body FROM answers WHERE id = ?", intId(id)))?.body;
+      return (await get<{ full_name: string }>("SELECT full_name FROM profiles WHERE user_id = ?", id))?.full_name;
     };
-    body = reports.length === 0 ? <p className="text-sm text-zinc-500">No reports.</p> : reports.map((r) => (
+    const previews = await Promise.all(reports.map((r) => previewOf(r.target_type, r.target_id)));
+    const senders = await Promise.all(reports.map((r) => r.target_type === "message"
+      ? get<{ sender_id: string }>("SELECT sender_id FROM messages WHERE id = ?", intId(r.target_id)) : Promise.resolve(undefined)));
+    body = reports.length === 0 ? <p className="text-sm text-zinc-500">No reports.</p> : reports.map((r, i) => (
       <Card key={r.id} className="p-5">
         <div className="flex flex-wrap items-center gap-2"><Badge tone={r.status === "open" ? "red" : "zinc"}>{r.status}</Badge><Badge tone="zinc">{r.target_type}</Badge><span className="text-sm font-medium">{r.reason}</span><span className="ml-auto text-xs text-zinc-500">by {r.reporter} · {timeAgo(r.created_at)}</span></div>
-        <p className="mt-3 rounded-xl bg-zinc-50 p-3 text-sm text-zinc-700">{preview(r.target_type, r.target_id) ?? <i>Content deleted</i>}</p>
+        <p className="mt-3 rounded-xl bg-zinc-50 p-3 text-sm text-zinc-700">{previews[i] ?? <i>Content deleted</i>}</p>
         {r.details && <p className="mt-2 text-sm text-zinc-600">“{r.details}”</p>}
         {r.status === "open" && (
           <div className="mt-3 flex flex-wrap gap-2">
             {(r.target_type === "question" || r.target_type === "answer") && <ActionForm action={moderateContent}><Hidden name="type" value={r.target_type} /><Hidden name="id" value={r.target_id} /><Hidden name="status" value="hidden" /><Submit size="sm" variant="danger">Hide content</Submit></ActionForm>}
             {r.target_type === "user" && <ActionForm action={setUserStatus}><Hidden name="user_id" value={r.target_id} /><Hidden name="status" value="suspended" /><Submit size="sm" variant="danger">Suspend user</Submit></ActionForm>}
-            {r.target_type === "message" && (() => { const s = get<{ sender_id: string }>("SELECT sender_id FROM messages WHERE id = ?", Number(r.target_id)); return s ? <ActionForm action={setUserStatus}><Hidden name="user_id" value={s.sender_id} /><Hidden name="status" value="suspended" /><Submit size="sm" variant="danger">Suspend sender</Submit></ActionForm> : null; })()}
+            {r.target_type === "message" && (() => { const s = senders[i]; return s ? <ActionForm action={setUserStatus}><Hidden name="user_id" value={s.sender_id} /><Hidden name="status" value="suspended" /><Submit size="sm" variant="danger">Suspend sender</Submit></ActionForm> : null; })()}
             <ActionForm action={resolveReport}><Hidden name="id" value={r.id} /><Hidden name="status" value="resolved" /><Submit size="sm">Mark resolved</Submit></ActionForm>
             <ActionForm action={resolveReport}><Hidden name="id" value={r.id} /><Hidden name="status" value="dismissed" /><Submit size="sm" variant="ghost">Dismiss</Submit></ActionForm>
           </div>
@@ -101,7 +104,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </Card>
     ));
   } else if (tab === "content") {
-    const qs = all<{ id: number; title: string; category: string; status: string; created_at: string; full_name: string }>(
+    const qs = await all<{ id: number; title: string; category: string; status: string; created_at: string; full_name: string }>(
       "SELECT q.id, q.title, q.category, q.status, q.created_at, p.full_name FROM questions q JOIN profiles p ON p.user_id = q.author_id ORDER BY q.id DESC LIMIT 100");
     body = (
       <Card className="divide-y divide-zinc-100">
@@ -116,7 +119,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </Card>
     );
   } else if (tab === "publish") {
-    const resources = all<{ id: number; title: string; source_type: string; section: string }>("SELECT id, title, source_type, section FROM resources ORDER BY id DESC LIMIT 50");
+    const resources = await all<{ id: number; title: string; source_type: string; section: string }>("SELECT id, title, source_type, section FROM resources ORDER BY id DESC LIMIT 50");
     body = (
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5"><h2 className="mb-3 font-semibold">Platform announcement</h2>
@@ -135,19 +138,19 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </div>
     );
   } else if (tab === "audit") {
-    const logs = all<{ id: number; action: string; target: string; details: string; created_at: string; full_name: string | null }>(
+    const logs = await all<{ id: number; action: string; target: string; details: string; created_at: string; full_name: string | null }>(
       "SELECT l.*, p.full_name FROM admin_audit_logs l LEFT JOIN profiles p ON p.user_id = l.admin_id ORDER BY l.id DESC LIMIT 200");
     body = <Card className="divide-y divide-zinc-100 text-sm">{logs.length === 0 ? <p className="p-4 text-zinc-500">No admin actions yet.</p> : logs.map((l) => (
       <div key={l.id} className="flex flex-wrap gap-2 p-3"><span className="font-medium">{l.full_name ?? "Deleted admin"}</span><Badge tone="zinc">{l.action}</Badge><span className="text-zinc-600">{l.target}</span>{l.details && <span className="text-zinc-500">“{l.details}”</span>}<span className="ml-auto text-xs text-zinc-400">{timeAgo(l.created_at)}</span></div>))}</Card>;
   } else {
     const stats = [
-      ["Students", n("SELECT count(*) c FROM users WHERE role = 'student' AND status <> 'removed'")],
-      ["Verified", n("SELECT count(*) c FROM profiles WHERE verification_status = 'verified'")],
-      ["New this week", n("SELECT count(*) c FROM users WHERE created_at > datetime('now','-7 days')")],
-      ["Connections", n("SELECT count(*) c FROM connections")],
-      ["Messages (7d)", n("SELECT count(*) c FROM messages WHERE created_at > datetime('now','-7 days')")],
-      ["Questions", n("SELECT count(*) c FROM questions")],
-      ["Active mentorships", n("SELECT count(*) c FROM mentorship_requests WHERE status = 'accepted'")],
+      ["Students", await n("SELECT count(*) c FROM users WHERE role = 'student' AND status <> 'removed'")],
+      ["Verified", await n("SELECT count(*) c FROM profiles WHERE verification_status = 'verified'")],
+      ["New this week", await n("SELECT count(*) c FROM users WHERE created_at > (now() - interval '7 days')")],
+      ["Connections", await n("SELECT count(*) c FROM connections")],
+      ["Messages (7d)", await n("SELECT count(*) c FROM messages WHERE created_at > (now() - interval '7 days')")],
+      ["Questions", await n("SELECT count(*) c FROM questions")],
+      ["Active mentorships", await n("SELECT count(*) c FROM mentorship_requests WHERE status = 'accepted'")],
       ["Open reports", openReports],
     ] as const;
     body = (

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ThumbsUp, Pencil, Trash2 } from "lucide-react";
 import { requireVerified } from "@/lib/auth";
-import { all, get } from "@/lib/db";
+import { all, get, intId } from "@/lib/db";
 import { CATEGORIES } from "@/lib/constants";
 import { timeAgo, yearLabel, cn } from "@/lib/utils";
 import { postAnswer, postComment, toggleHelpful, deleteQuestion, deleteAnswer } from "@/app/actions/qa";
@@ -15,17 +15,17 @@ type C = { id: number; answer_id: number; body: string; created_at: string; full
 
 export default async function QuestionPage({ params }: { params: Promise<{ id: string }> }) {
   const u = await requireVerified();
-  const id = Number((await params).id);
-  const q = get<{ id: number; title: string; body: string; category: string; created_at: string; updated_at: string; author_id: string; full_name: string; academic_year: number; avatar_path: string | null; is_demo: number }>(
+  const id = intId((await params).id);
+  const q = await get<{ id: number; title: string; body: string; category: string; created_at: string; updated_at: string; author_id: string; full_name: string; academic_year: number; avatar_path: string | null; is_demo: number }>(
     `SELECT q.*, p.full_name, p.academic_year, p.avatar_path FROM questions q JOIN profiles p ON p.user_id = q.author_id WHERE q.id = ? AND (q.status = 'visible' OR q.author_id = ?)`, id, u.id);
   if (!q) notFound();
-  const answers = all<A>(`SELECT a.id, a.body, a.created_at, a.author_id, p.full_name, p.academic_year, p.avatar_path,
+  const answers = await all<A>(`SELECT a.id, a.body, a.created_at, a.author_id, p.full_name, p.academic_year, p.avatar_path,
       (SELECT count(*) FROM helpful_votes h WHERE h.answer_id = a.id) helpful,
       EXISTS (SELECT 1 FROM helpful_votes h WHERE h.answer_id = a.id AND h.user_id = ?) voted
     FROM answers a JOIN profiles p ON p.user_id = a.author_id
     WHERE a.question_id = ? AND a.status = 'visible' AND a.author_id NOT IN (SELECT blocked_id FROM blocked_users WHERE blocker_id = ?)
     ORDER BY helpful DESC, a.created_at`, u.id, id, u.id);
-  const comments = all<C>(`SELECT c.id, c.answer_id, c.body, c.created_at, p.full_name FROM comments c JOIN profiles p ON p.user_id = c.author_id
+  const comments = await all<C>(`SELECT c.id, c.answer_id, c.body, c.created_at, p.full_name FROM comments c JOIN profiles p ON p.user_id = c.author_id
     JOIN answers a ON a.id = c.answer_id WHERE a.question_id = ? ORDER BY c.id`, id);
   const mine = q.author_id === u.id;
   return (

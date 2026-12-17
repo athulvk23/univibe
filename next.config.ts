@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 // Extra hosts testers may use: Cloudflare quick tunnels and devices on the local Wi-Fi.
 const testHosts = ["*.trycloudflare.com", "192.168.*.*", ...(process.env.EXTRA_HOSTS?.split(",").filter(Boolean) ?? [])];
 
+// Tester hosts are trusted for Server Actions only in development; production trusts its own domain only (CSRF).
+const isProd = process.env.NODE_ENV === "production";
+
 const nextConfig: NextConfig = {
   turbopack: {
     rules: {
@@ -12,7 +15,18 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: testHosts,
   devIndicators: false,
   serverExternalPackages: ["bcryptjs"],
-  experimental: { serverActions: { bodySizeLimit: "5mb", allowedOrigins: testHosts.map((h) => (h.startsWith("192.") ? `${h}:3000` : h)) } },
+  experimental: { serverActions: { bodySizeLimit: "5mb", allowedOrigins: isProd ? [] : testHosts.map((h) => (h.startsWith("192.") ? `${h}:3000` : h)) } },
+  async headers() {
+    return [{
+      source: "/(.*)",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
+      ],
+    }];
+  },
 };
 
 export default nextConfig;

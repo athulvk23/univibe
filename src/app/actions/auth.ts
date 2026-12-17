@@ -30,21 +30,21 @@ const registerSchema = z.object({
 });
 
 async function sendVerification(userId: string, email: string) {
-  const t = issueToken(userId, "verify_email", 48);
-  sendMail(email, "Verify your UniVibe email", `Confirm your email: ${await appUrl()}/verify-email?token=${t}\nThis link expires in 48 hours.`);
+  const t = await issueToken(userId, "verify_email", 48);
+  await sendMail(email, "Verify your UniVibe email", `Confirm your email: ${await appUrl()}/verify-email?token=${t}\nThis link expires in 48 hours.`);
 }
 
 export async function register(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const parsed = registerSchema.safeParse({ ...Object.fromEntries(fd), interests: fd.getAll("interests") });
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   const d = parsed.data;
-  if (!rateLimit(`register:${d.email}`, 5, 3600_000)) return fail("Too many attempts. Try again later.");
-  if (get("SELECT 1 FROM users WHERE email = ?", d.email)) return fail("An account with this email already exists.");
+  if (!(await rateLimit(`register:${d.email}`, 5, 3600_000))) return fail("Too many attempts. Try again later.");
+  if (await get("SELECT 1 FROM users WHERE lower(email) = ?", d.email)) return fail("An account with this email already exists.");
   const id = crypto.randomUUID();
   const hash = await bcrypt.hash(d.password, 12);
-  tx(() => {
-    run("INSERT INTO users (id, email, password_hash) VALUES (?,?,?)", id, d.email, hash);
-    run(`INSERT INTO profiles (user_id, full_name, age, department, degree, academic_year, campus, bio, interests)
+  await tx(async () => {
+    await run("INSERT INTO users (id, email, password_hash) VALUES (?,?,?)", id, d.email, hash);
+    await run(`INSERT INTO profiles (user_id, full_name, age, department, degree, academic_year, campus, bio, interests)
          VALUES (?,?,?,?,?,?,?,?,?)`, id, d.full_name, d.age, d.department, d.degree, d.academic_year, d.campus, d.bio, JSON.stringify(d.interests));
   });
   await sendVerification(id, d.email);
@@ -55,8 +55,8 @@ export async function register(_: ActionResult | null, fd: FormData): Promise<Ac
 export async function login(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const email = String(fd.get("email") || "").trim().toLowerCase();
   const pw = String(fd.get("password") || "");
-  if (!rateLimit(`login:${email}`, 8, 15 * 60_000)) return fail("Too many login attempts. Wait 15 minutes.");
-  const u = get<{ id: string; password_hash: string; status: string }>("SELECT id, password_hash, status FROM users WHERE email = ?", email);
+  if (!(await rateLimit(`login:${email}`, 8, 15 * 60_000))) return fail("Too many login attempts. Wait 15 minutes.");
+  const u = await get<{ id: string; password_hash: string; status: string }>("SELECT id, password_hash, status FROM users WHERE lower(email) = ?", email);
   // Compare against a dummy hash when the user is missing to keep timing similar.
   const valid = await bcrypt.compare(pw, u?.password_hash ?? DUMMY_HASH);
   if (!u || !valid) return fail("Incorrect email or password.");
@@ -73,18 +73,18 @@ export async function logout() {
 export async function resendVerification(): Promise<ActionResult> {
   const u = await requireUser();
   if (u.email_verified_at) return ok("Your email is already verified.");
-  if (!rateLimit(`resend:${u.id}`, 3, 3600_000)) return fail("Please wait before requesting another email.");
+  if (!(await rateLimit(`resend:${u.id}`, 3, 3600_000))) return fail("Please wait before requesting another email.");
   await sendVerification(u.id, u.email);
   return ok("Verification email sent.");
 }
 
 export async function forgotPassword(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const email = String(fd.get("email") || "").trim().toLowerCase();
-  if (!rateLimit(`forgot:${email}`, 3, 3600_000)) return fail("Too many requests. Try again later.");
-  const u = get<{ id: string }>("SELECT id FROM users WHERE email = ? AND status = 'active'", email);
+  if (!(await rateLimit(`forgot:${email}`, 3, 3600_000))) return fail("Too many requests. Try again later.");
+  const u = await get<{ id: string }>("SELECT id FROM users WHERE lower(email) = ? AND status = 'active'", email);
   if (u) {
-    const t = issueToken(u.id, "reset_password", 1);
-    sendMail(email, "Reset your UniVibe password", `Reset your password: ${await appUrl()}/reset-password?token=${t}\nThis link expires in 1 hour. Ignore this email if you didn't ask for it.`);
+    const t = await issueToken(u.id, "reset_password", 1);
+    await sendMail(email, "Reset your UniVibe password", `Reset your password: ${await appUrl()}/reset-password?token=${t}\nThis link expires in 1 hour. Ignore this email if you didn't ask for it.`);
   }
   return ok("If that email has an account, a reset link is on its way.");
 }
@@ -92,31 +92,31 @@ export async function forgotPassword(_: ActionResult | null, fd: FormData): Prom
 export async function resetPassword(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const p = password.safeParse(fd.get("password"));
   if (!p.success) return fail(p.error.issues[0].message);
-  const userId = consumeToken(String(fd.get("token") || ""), "reset_password");
+  const userId = await consumeToken(String(fd.get("token") || ""), "reset_password");
   if (!userId) return fail("This reset link is invalid or has expired.");
-  run("UPDATE users SET password_hash = ? WHERE id = ?", await bcrypt.hash(p.data, 12), userId);
-  run("DELETE FROM sessions WHERE user_id = ?", userId);
+  await run("UPDATE users SET password_hash = ? WHERE id = ?", await bcrypt.hash(p.data, 12), userId);
+  await run("DELETE FROM sessions WHERE user_id = ?", userId);
   redirect("/login?reset=1");
 }
 
 export async function changePassword(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const u = await requireUser();
-  const row = get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", u.id)!;
+  const row = (await get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", u.id))!;
   if (!(await bcrypt.compare(String(fd.get("current") || ""), row.password_hash))) return fail("Current password is incorrect.");
   const p = password.safeParse(fd.get("password"));
   if (!p.success) return fail(p.error.issues[0].message);
-  run("UPDATE users SET password_hash = ? WHERE id = ?", await bcrypt.hash(p.data, 12), u.id);
+  await run("UPDATE users SET password_hash = ? WHERE id = ?", await bcrypt.hash(p.data, 12), u.id);
   return ok("Password updated.");
 }
 
 export async function deleteAccount(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const u = await requireUser();
-  const row = get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", u.id)!;
+  const row = (await get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", u.id))!;
   if (!(await bcrypt.compare(String(fd.get("password") || ""), row.password_hash))) return fail("Password is incorrect.");
-  const docs = all<{ document_path: string | null }>("SELECT document_path FROM student_verifications WHERE user_id = ?", u.id);
+  const docs = await all<{ document_path: string | null }>("SELECT document_path FROM student_verifications WHERE user_id = ?", u.id);
   await destroySession();
-  run("DELETE FROM users WHERE id = ?", u.id);
-  removeUpload(u.avatar_path);
-  docs.forEach((d) => removeUpload(d.document_path)); // cascades to profile, messages, connections, etc.
+  await run("DELETE FROM users WHERE id = ?", u.id);
+  await removeUpload(u.avatar_path);
+  for (const d of docs) await removeUpload(d.document_path); // user row cascades to profile, messages, connections, etc.
   redirect("/?deleted=1");
 }

@@ -1,9 +1,9 @@
 // Removes ALL demo data (is_demo = 1 records and demo users). Real user data is untouched.
-import { openDb } from "../db/migrate.mjs";
-const db = openDb();
-db.exec("BEGIN");
-db.exec(`DELETE FROM announcements WHERE created_by IN (SELECT id FROM users WHERE is_demo = 1);
-  DELETE FROM events WHERE is_demo = 1; DELETE FROM resources WHERE is_demo = 1; DELETE FROM questions WHERE is_demo = 1;
-  DELETE FROM users WHERE is_demo = 1;`);
-db.exec("COMMIT");
+import { run, tx, end } from "./pg.mjs";
+await tx(async () => {
+  await run("DELETE FROM announcements WHERE created_by IN (SELECT id FROM users WHERE is_demo = 1)");
+  for (const t of ["events", "resources", "questions"]) await run(`DELETE FROM ${t} WHERE is_demo = 1`);
+  await run("DELETE FROM users WHERE is_demo = 1");
+});
+await end();
 console.log("Demo data removed.");

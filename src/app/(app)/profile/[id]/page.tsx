@@ -15,17 +15,17 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
   const me = await requireVerified();
   const { id } = await params;
   if (id === me.id) redirect("/settings");
-  if (isBlockedEither(me.id, id)) notFound();
-  const p = get<{ full_name: string; department: string; degree: string; academic_year: number; campus: string; bio: string; interests: string; skills: string; avatar_path: string | null; visibility: string; is_demo: number }>(
+  if (await isBlockedEither(me.id, id)) notFound();
+  const p = await get<{ full_name: string; department: string; degree: string; academic_year: number; campus: string; bio: string; interests: string; skills: string; avatar_path: string | null; visibility: string; is_demo: number }>(
     `SELECT p.*, u.is_demo FROM profiles p JOIN users u ON u.id = p.user_id WHERE p.user_id = ? AND u.status = 'active' AND u.role = 'student' AND p.verification_status = 'verified'`, id);
   if (!p) notFound();
-  const connected = isConnected(me.id, id);
+  const connected = await isConnected(me.id, id);
   const canSeeDetails = connected || p.visibility === "verified" || me.role === "admin";
-  const mentor = get<{ headline: string; areas: string; availability: string }>("SELECT headline, areas, availability FROM mentorship_profiles WHERE user_id = ? AND is_active = 1", id);
+  const mentor = await get<{ headline: string; areas: string; availability: string }>("SELECT headline, areas, availability FROM mentorship_profiles WHERE user_id = ? AND is_active = 1", id);
   const status = connected ? "connected"
-    : get("SELECT 1 FROM connection_requests WHERE sender_id = ? AND receiver_id = ? AND status = 'pending'", me.id, id) ? "sent"
-    : get("SELECT 1 FROM connection_requests WHERE sender_id = ? AND receiver_id = ? AND status = 'pending'", id, me.id) ? "received" : "none";
-  const mine = new Set(list(get<{ interests: string }>("SELECT interests FROM profiles WHERE user_id = ?", me.id)?.interests));
+    : await get("SELECT 1 FROM connection_requests WHERE sender_id = ? AND receiver_id = ? AND status = 'pending'", me.id, id) ? "sent"
+    : await get("SELECT 1 FROM connection_requests WHERE sender_id = ? AND receiver_id = ? AND status = 'pending'", id, me.id) ? "received" : "none";
+  const mine = new Set(list((await get<{ interests: string }>("SELECT interests FROM profiles WHERE user_id = ?", me.id))?.interests));
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <Card className="overflow-hidden">

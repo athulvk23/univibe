@@ -14,7 +14,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 export const metadata = { title: "My profile" };
 export default async function SettingsPage() {
   const u = await requireUser();
-  const p = get<{ bio: string; interests: string; skills: string; visibility: string; show_in_discover: number }>("SELECT bio, interests, skills, visibility, show_in_discover FROM profiles WHERE user_id = ?", u.id)!;
+  const p = (await get<{ bio: string; interests: string; skills: string; visibility: string; show_in_discover: number }>("SELECT bio, interests, skills, visibility, show_in_discover FROM profiles WHERE user_id = ?", u.id))!;
   const vs = { verified: ["green", "Verified student"], pending: ["amber", "Verification pending"], rejected: ["red", "Verification rejected"], unverified: ["zinc", "Not verified"] }[u.verification_status] as ["green", string];
   return (
     <div className="mx-auto max-w-2xl space-y-5">

@@ -14,12 +14,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   const u = await requireVerified();
   const { to } = await searchParams;
   if (to) {
-    if (!isConnected(u.id, to) || isBlockedEither(u.id, to)) redirect("/connections");
+    if (!await isConnected(u.id, to) || await isBlockedEither(u.id, to)) redirect("/connections");
     const [a, b] = pair(u.id, to);
-    run("INSERT OR IGNORE INTO conversations (user_a, user_b) VALUES (?,?)", a, b);
-    redirect(`/messages/${get<{ id: number }>("SELECT id FROM conversations WHERE user_a = ? AND user_b = ?", a, b)!.id}`);
+    await run("INSERT INTO conversations (user_a, user_b) VALUES (?,?) ON CONFLICT DO NOTHING", a, b);
+    redirect(`/messages/${(await get<{ id: number }>("SELECT id FROM conversations WHERE user_a = ? AND user_b = ?", a, b))!.id}`);
   }
-  const convs = all<C>(`
+  const convs = await all<C>(`
     SELECT c.id, p.user_id peer, p.full_name, p.avatar_path,
       (SELECT body FROM messages WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1) last_body,
       coalesce(c.last_message_at, c.created_at) last_at,

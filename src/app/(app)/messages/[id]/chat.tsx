@@ -16,21 +16,30 @@ export function Chat({ conversationId, me }: { conversationId: number; me: strin
   const lastId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
 
+  // Adaptive polling (stays well inside free hosting limits): every 2.5s for a minute after any activity,
+  // then 6s, then 15s after 3 idle minutes; paused while the app is in the background.
+  const lastActivity = useRef(0);
   useEffect(() => {
     let alive = true;
+    lastActivity.current = Date.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const delay = () => { const idle = Date.now() - lastActivity.current; return idle < 60_000 ? 2500 : idle < 180_000 ? 6000 : 15_000; };
+    const schedule = () => { clearTimeout(timer); if (alive && document.visibilityState === "visible") timer = setTimeout(tick, delay()); };
+    const tick = async () => { await poll(); schedule(); };
     const poll = async () => {
       try {
         const r = await fetch(`/api/conversations/${conversationId}/messages?after=${lastId.current}`, { cache: "no-store" });
         if (!r.ok) return;
         const d = await r.json();
         if (!alive) return;
-        if (d.messages.length) { lastId.current = d.messages.at(-1).id; setMsgs((m) => [...m, ...d.messages.filter((x: M) => !m.some((y) => y.id === x.id))]); }
+        if (d.messages.length) { lastId.current = d.messages.at(-1).id; lastActivity.current = Date.now(); setMsgs((m) => [...m, ...d.messages.filter((x: M) => !m.some((y) => y.id === x.id))]); }
         setLastRead(d.lastMineRead); setCanSend(d.canSend); setLoaded(true);
       } catch { /* offline: retry next tick */ }
     };
-    poll();
-    const t = setInterval(poll, 2500);
-    return () => { alive = false; clearInterval(t); };
+    const onVisible = () => { if (document.visibilityState === "visible") { lastActivity.current = Date.now(); void tick(); } else clearTimeout(timer); };
+    document.addEventListener("visibilitychange", onVisible);
+    void tick();
+    return () => { alive = false; clearTimeout(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [conversationId]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
@@ -39,6 +48,7 @@ export function Chat({ conversationId, me }: { conversationId: number; me: strin
     e.preventDefault();
     const body = text.trim();
     if (!body) return;
+    lastActivity.current = Date.now();
     setText("");
     const r = await fetch(`/api/conversations/${conversationId}/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body }) });
     const d = await r.json();
@@ -71,7 +81,7 @@ export function Chat({ conversationId, me }: { conversationId: number; me: strin
       {canSend ? (
         <form onSubmit={send} className="flex items-end gap-2 border-t border-zinc-200 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-3">
           <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={1} placeholder="Write a message…" aria-label="Message"
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(e); } }}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(e); } }}
             className="max-h-32 flex-1 resize-none rounded-xl border border-zinc-200 bg-surface px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-100" />
           <button aria-label="Send" disabled={!text.trim()} className="grid size-11 place-items-center rounded-xl bg-brand-600 text-white transition hover:bg-brand-strong disabled:opacity-40"><SendHorizontal className="size-5" /></button>
         </form>

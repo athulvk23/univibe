@@ -10,7 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await requireUser();
-  const counts = navCounts(u.id);
+  const counts = await navCounts(u.id);
   return (
     <div className="min-h-screen">
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-zinc-200 bg-surface px-4 py-5 lg:flex">

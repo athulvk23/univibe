@@ -3,6 +3,7 @@ import { MailCheck, IdCard, Clock, XCircle, CheckCircle2 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { get } from "@/lib/db";
 import { allowedDomains } from "@/lib/constants";
+import { collegeEmailProves, realEmail, testMailboxEnabled } from "@/lib/mail";
 import { submitIdVerification } from "@/app/actions/profile";
 import { resendVerification } from "@/app/actions/auth";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -13,8 +14,10 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   const u = await requireUser();
   const sp = await searchParams;
   if (u.verification_status === "verified" && !sp.done) redirect("/home");
-  const domainOk = allowedDomains().includes(u.email.split("@")[1]?.toLowerCase() ?? "");
-  const last = get<{ status: string; review_note: string | null }>(
+  const collegeDomain = allowedDomains().includes(u.email.split("@")[1]?.toLowerCase() ?? "");
+  const domainOk = collegeDomain && collegeEmailProves();
+  const showTestMailbox = !realEmail() && testMailboxEnabled();
+  const last = await get<{ status: string; review_note: string | null }>(
     "SELECT status, review_note FROM student_verifications WHERE user_id = ? AND method = 'id_card' ORDER BY id DESC LIMIT 1", u.id);
   return (
     <div className="mx-auto max-w-2xl">
@@ -32,12 +35,14 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
               <p className="font-medium">Step 1 · Confirm your email</p>
               {u.email_verified_at ? <p className="mt-1 text-sm text-emerald-700">Email confirmed.</p> : (
                 <>
-                  <p className="mt-1 text-sm text-zinc-500">We sent a link to your email. {process.env.NODE_ENV !== "production" && <>While UniVibe is in testing, open your <a className="text-brand-700 underline" href="/dev/mailbox">test mailbox</a> to find it.</>}</p>
+                  <p className="mt-1 text-sm text-zinc-500">We sent a link to your email. {showTestMailbox && <>While UniVibe is in testing, open your <a className="text-brand-700 underline" href="/dev/mailbox">test mailbox</a> to find it.</>}</p>
                   <form action={async () => { "use server"; await resendVerification(); }} className="mt-3"><Submit size="sm" variant="secondary">Resend email</Submit></form>
                 </>
               )}
               {u.email_verified_at && !domainOk && u.verification_status !== "verified" && (
-                <p className="mt-2 text-sm text-zinc-500">Your email isn&apos;t a recognised college domain ({allowedDomains().map((d) => "@" + d).join(", ")}), so please verify with your college ID below.</p>
+                <p className="mt-2 text-sm text-zinc-500">{collegeDomain
+                  ? "For now, every student verifies with their college ID — please upload it below."
+                  : <>Your email isn&apos;t a recognised college domain ({allowedDomains().map((d) => "@" + d).join(", ")}), so please verify with your college ID below.</>}</p>
               )}
             </div>
           </div>
