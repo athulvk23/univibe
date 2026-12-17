@@ -42,7 +42,7 @@ export default async function HomePage() {
       )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {quick.map((q) => (
-          <Link key={q.href} href={q.href} className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4 text-sm font-medium transition hover:border-brand-200 hover:shadow-sm">
+          <Link key={q.href} href={q.href} className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-surface p-4 text-sm font-medium transition hover:border-brand-200 hover:shadow-sm">
             <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-brand-600"><q.icon className="size-[18px]" /></span>{q.label}
           </Link>
         ))}

@@ -23,7 +23,7 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
     FROM questions q JOIN profiles p ON p.user_id = q.author_id WHERE ${where.join(" AND ")} ORDER BY q.created_at DESC LIMIT 100`, ...params);
   const chip = (key: string | undefined, label: string) => (
     <Link key={label} href={key ? `/ask?cat=${key}` : "/ask"} className={cn("whitespace-nowrap rounded-full border px-3 py-1.5 text-sm",
-      (sp.cat ?? "") === (key ?? "") && !sp.mine ? "border-brand-500 bg-brand-50 text-brand-700" : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300")}>{label}</Link>
+      (sp.cat ?? "") === (key ?? "") && !sp.mine ? "border-brand-500 bg-brand-50 text-brand-700" : "border-zinc-200 bg-surface text-zinc-600 hover:border-zinc-300")}>{label}</Link>
   );
   return (
     <>
@@ -36,7 +36,7 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
       <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
         {chip(undefined, "All")}
         {Object.entries(CATEGORIES).map(([k, v]) => chip(k, v))}
-        <Link href="/ask?mine=1" className={cn("whitespace-nowrap rounded-full border px-3 py-1.5 text-sm", sp.mine ? "border-brand-500 bg-brand-50 text-brand-700" : "border-zinc-200 bg-white text-zinc-600")}>My questions</Link>
+        <Link href="/ask?mine=1" className={cn("whitespace-nowrap rounded-full border px-3 py-1.5 text-sm", sp.mine ? "border-brand-500 bg-brand-50 text-brand-700" : "border-zinc-200 bg-surface text-zinc-600")}>My questions</Link>
       </div>
       {qs.length === 0 ? (
         <EmptyState icon={<MessageCircleQuestion className="size-6" />} title="No questions here yet" text="Be the first to ask — seniors are happy to help." action={<LinkButton href="/ask/new" size="sm">Ask a question</LinkButton>} />

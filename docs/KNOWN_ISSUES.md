@@ -7,4 +7,5 @@
 5. **`node:sqlite` is marked experimental** by Node; it prints a warning but works on Node 22.13+/24.
 6. **Legal pages are drafts** and have not been reviewed by a lawyer; no compliance (e.g. DPDP Act) is claimed.
 7. **No official SRMIST content is included.** The Guidance Hub only has student advice until an admin publishes official entries with source links.
-8. **Not yet covered by automated tests:** full browser E2E suite (Playwright) and unit tests; see IMPLEMENTATION_STATUS.md for what was tested.
+8. **Unit tests** are not written; behaviour is covered by the E2E and security suites.
+9. **Tester link is temporary.** It runs through a Cloudflare quick tunnel from this PC; it changes on restart and is offline when the PC is off.

@@ -43,3 +43,7 @@ next-env.d.ts
 # local database + uploads
 /data
 .env
+
+# playwright
+/test-results
+/playwright-report

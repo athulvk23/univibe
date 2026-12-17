@@ -20,7 +20,7 @@ export default async function GuidancePage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title="Guidance Hub" subtitle="Official information and student advice — always clearly labelled." action={<Link href="/guidance?share=1" className="text-sm font-medium text-brand-700 hover:underline">+ Share a tip</Link>} />
-      <div className="mb-4 flex flex-wrap gap-3 rounded-2xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600">
+      <div className="mb-4 flex flex-wrap gap-3 rounded-2xl border border-zinc-200 bg-surface p-4 text-sm text-zinc-600">
         <span className="flex items-center gap-1.5"><BadgeCheck className="size-4 text-emerald-600" /><b className="font-medium text-zinc-800">Official</b> — sourced from published SRMIST material, with a link.</span>
         <span className="flex items-center gap-1.5"><Users className="size-4 text-brand-600" /><b className="font-medium text-zinc-800">Student advice</b> — personal experience, not official policy. Always confirm with your department.</span>
       </div>
@@ -37,9 +37,9 @@ export default async function GuidancePage({ searchParams }: { searchParams: Pro
         </Card>
       )}
       <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
-        <Link href="/guidance" className={cn("whitespace-nowrap rounded-full border px-3 py-1.5 text-sm", !section ? "border-brand-500 bg-brand-50 text-brand-700" : "border-zinc-200 bg-white text-zinc-600")}>All</Link>
+        <Link href="/guidance" className={cn("whitespace-nowrap rounded-full border px-3 py-1.5 text-sm", !section ? "border-brand-500 bg-brand-50 text-brand-700" : "border-zinc-200 bg-surface text-zinc-600")}>All</Link>
         {Object.entries(GUIDANCE_SECTIONS).map(([k, v]) => (
-          <Link key={k} href={`/guidance?s=${k}`} className={cn("whitespace-nowrap rounded-full border px-3 py-1.5 text-sm", section === k ? "border-brand-500 bg-brand-50 text-brand-700" : "border-zinc-200 bg-white text-zinc-600")}>{v}</Link>
+          <Link key={k} href={`/guidance?s=${k}`} className={cn("whitespace-nowrap rounded-full border px-3 py-1.5 text-sm", section === k ? "border-brand-500 bg-brand-50 text-brand-700" : "border-zinc-200 bg-surface text-zinc-600")}>{v}</Link>
         ))}
       </div>
       {items.length === 0 ? <EmptyState icon={<BookOpen className="size-6" />} title="Nothing here yet" text="Share what you've learned to help juniors in this area." /> : (

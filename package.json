@@ -11,7 +11,8 @@
     "db:migrate": "node -e \"import('./db/migrate.mjs').then(m=>{m.openDb();console.log('Migrations applied')})\"",
     "db:seed": "node scripts/seed.mjs",
     "db:unseed": "node scripts/unseed.mjs",
-    "test:security": "node scripts/security-test.mjs"
+    "test:security": "node scripts/security-test.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -23,6 +24,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/react": "^19",

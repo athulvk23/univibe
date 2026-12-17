@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useActionState, useContext, useEffect, useRef, useTransition, type ReactNode } from "react";
+import { createContext, useContext, useRef, useTransition, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { toast } from "./toaster";
 import { Button } from "./ui";
@@ -11,24 +11,26 @@ type Props = {
 };
 const Pending = createContext<boolean | null>(null);
 
-/** Form wired to a server action that returns {ok, message}; shows toasts. Submits via onSubmit so
- *  React does not auto-reset the fields — users keep their input when validation fails. */
+/** Form wired to a server action that returns {ok, message}. Submits via onSubmit so React does not
+ *  auto-reset the fields (users keep their input when validation fails), and shows the result toast
+ *  straight from the action's result, so it still appears when the form is replaced after success
+ *  (e.g. "Connect" turning into "Request sent"). */
 export function ActionForm({ action, children, className, resetOnSuccess, onSuccess, confirm }: Props) {
-  const [state, formAction] = useActionState(action, null);
   const [pending, start] = useTransition();
   const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (!state) return;
-    if (state.message) toast(state.message, state.ok ? "success" : "error");
-    if (state.ok) { if (resetOnSuccess) ref.current?.reset(); onSuccess?.(); }
-  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Pending.Provider value={pending}>
       <form ref={ref} className={className} onSubmit={(e) => {
         e.preventDefault();
         if (pending || (confirm && !window.confirm(confirm))) return;
-        const fd = new FormData(e.currentTarget);
-        start(() => formAction(fd));
+        const form = e.currentTarget;
+        const fd = new FormData(form);
+        start(async () => {
+          const r = await action(null, fd);
+          if (!r) return; // redirected
+          if (r.message) toast(r.message, r.ok ? "success" : "error");
+          if (r.ok) { if (resetOnSuccess) form.reset(); onSuccess?.(); }
+        });
       }}>
         {children}
       </form>

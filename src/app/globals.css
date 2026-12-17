@@ -1,23 +1,118 @@
 @import "tailwindcss";
 
+/* Dark mode is a class on <html> (set from the uv_theme cookie), so users can switch it. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Every palette entry the pages use reads a variable, so the whole app flips theme here,
+   without per-page dark: classes. Light values are Tailwind's defaults + the brand scale. */
 @theme inline {
   --font-sans: var(--font-geist-sans);
-  --color-brand-50: #f6f3ff;
-  --color-brand-100: #ede8ff;
-  --color-brand-200: #ddd3fe;
-  --color-brand-300: #c4b2fc;
-  --color-brand-400: #a586f8;
-  --color-brand-500: #8b5cf6;
-  --color-brand-600: #7c3aed;
-  --color-brand-700: #6a2bd4;
-  --color-brand-800: #5823ad;
-  --color-brand-900: #3f1a7a;
+  --color-surface: var(--surface);
+  --color-canvas: var(--canvas);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-zinc-50: var(--zinc-50);
+  --color-zinc-100: var(--zinc-100);
+  --color-zinc-200: var(--zinc-200);
+  --color-zinc-300: var(--zinc-300);
+  --color-zinc-400: var(--zinc-400);
+  --color-zinc-500: var(--zinc-500);
+  --color-zinc-600: var(--zinc-600);
+  --color-zinc-700: var(--zinc-700);
+  --color-zinc-800: var(--zinc-800);
+  --color-zinc-900: var(--zinc-900);
+  --color-zinc-950: var(--zinc-950);
+  --color-emerald-50: var(--emerald-50);
+  --color-emerald-100: var(--emerald-100);
+  --color-emerald-200: var(--emerald-200);
+  --color-emerald-600: var(--emerald-600);
+  --color-emerald-700: var(--emerald-700);
+  --color-emerald-800: var(--emerald-800);
+  --color-amber-50: var(--amber-50);
+  --color-amber-100: var(--amber-100);
+  --color-amber-200: var(--amber-200);
+  --color-amber-700: var(--amber-700);
+  --color-amber-800: var(--amber-800);
+  --color-amber-900: var(--amber-900);
+  --color-red-50: var(--red-50);
+  --color-red-200: var(--red-200);
+  --color-red-600: var(--red-600);
+  --color-red-700: var(--red-700);
+  --color-violet-100: var(--violet-100);
+  --color-violet-700: var(--violet-700);
+  --color-fuchsia-100: var(--fuchsia-100);
+  --color-fuchsia-700: var(--fuchsia-700);
+  --color-indigo-100: var(--indigo-100);
+  --color-indigo-700: var(--indigo-700);
+  --color-sky-100: var(--sky-100);
+  --color-sky-700: var(--sky-700);
+  --color-rose-100: var(--rose-100);
+  --color-rose-700: var(--rose-700);
 }
 
-body { background: #fafafb; color: #18181b; }
-::selection { background: var(--color-brand-200); }
-.skeleton { background: linear-gradient(90deg,#eeeef1 25%,#f6f6f8 50%,#eeeef1 75%); background-size: 200% 100%; animation: sk 1.4s infinite; border-radius: .75rem; }
+:root {
+  color-scheme: light;
+  --canvas: #fafafb; --surface: #ffffff; --brand-strong: #6a2bd4;
+  --brand-50: #f6f3ff; --brand-100: #ede8ff; --brand-200: #ddd3fe; --brand-300: #c4b2fc; --brand-400: #a586f8;
+  --brand-500: #8b5cf6; --brand-600: #7c3aed; --brand-700: #6a2bd4; --brand-800: #5823ad; --brand-900: #3f1a7a;
+  --zinc-50: #fafafa; --zinc-100: #f4f4f5; --zinc-200: #e4e4e7; --zinc-300: #d4d4d8; --zinc-400: #a1a1aa; --zinc-500: #71717a;
+  --zinc-600: #52525b; --zinc-700: #3f3f46; --zinc-800: #27272a; --zinc-900: #18181b; --zinc-950: #09090b;
+  --emerald-50: #ecfdf5; --emerald-100: #d1fae5; --emerald-200: #a7f3d0; --emerald-600: #059669; --emerald-700: #047857; --emerald-800: #065f46;
+  --amber-50: #fffbeb; --amber-100: #fef3c7; --amber-200: #fde68a; --amber-700: #b45309; --amber-800: #92400e; --amber-900: #78350f;
+  --red-50: #fef2f2; --red-200: #fecaca; --red-600: #dc2626; --red-700: #b91c1c;
+  --violet-100: #ede9fe; --violet-700: #6d28d9; --fuchsia-100: #fae8ff; --fuchsia-700: #a21caf; --indigo-100: #e0e7ff; --indigo-700: #4338ca;
+  --sky-100: #e0f2fe; --sky-700: #0369a1; --rose-100: #ffe4e6; --rose-700: #be123c;
+  --glow: transparent;
+}
+
+/* Premium black: near-black canvas, slightly lifted surfaces, lavender text accents. */
+.dark {
+  color-scheme: dark;
+  --canvas: #060608; --surface: #101015; --brand-strong: #7c3aed;
+  --brand-50: #17112b; --brand-100: #201640; --brand-200: #33235e; --brand-300: #4c348c; --brand-400: #7c5cf0;
+  --brand-500: #9575ff; --brand-600: #8b5cf6; --brand-700: #c4b5fd; --brand-800: #ddd6fe; --brand-900: #ede9fe;
+  --zinc-50: #131318; --zinc-100: #1a1a21; --zinc-200: #25252e; --zinc-300: #34343f; --zinc-400: #6f6f7c; --zinc-500: #9d9daa;
+  --zinc-600: #b6b6c1; --zinc-700: #d1d1d8; --zinc-800: #e4e4e9; --zinc-900: #f4f4f6; --zinc-950: #fafafa;
+  --emerald-50: #0b2a20; --emerald-100: #0f3a2b; --emerald-200: #17533e; --emerald-600: #34d399; --emerald-700: #6ee7b7; --emerald-800: #a7f3d0;
+  --amber-50: #2b2108; --amber-100: #3a2c0a; --amber-200: #5a430f; --amber-700: #fbbf24; --amber-800: #fcd34d; --amber-900: #fde68a;
+  --red-50: #2d0f12; --red-200: #5c1d22; --red-600: #f87171; --red-700: #fca5a5;
+  --violet-100: #261a45; --violet-700: #c4b5fd; --fuchsia-100: #3a1440; --fuchsia-700: #f0abfc; --indigo-100: #1c1f4a; --indigo-700: #a5b4fc;
+  --sky-100: #0c2a3d; --sky-700: #7dd3fc; --rose-100: #3d1220; --rose-700: #fda4af;
+  --glow: rgba(139, 92, 246, 0.16);
+}
+
+html { -webkit-tap-highlight-color: transparent; }
+body {
+  background: radial-gradient(1100px 520px at 50% -140px, var(--glow), transparent 70%) no-repeat, var(--canvas);
+  color: var(--zinc-900);
+  touch-action: manipulation;
+}
+::selection { background: var(--brand-300); color: var(--zinc-950); }
+.dark ::-webkit-scrollbar { width: 10px; height: 10px; }
+.dark ::-webkit-scrollbar-thumb { background: #2a2a33; border-radius: 99px; border: 2px solid var(--canvas); }
+.dark ::-webkit-scrollbar-track { background: transparent; }
+
+.skeleton { background: linear-gradient(90deg, var(--zinc-100) 25%, var(--zinc-50) 50%, var(--zinc-100) 75%); background-size: 200% 100%; animation: sk 1.4s infinite; border-radius: .75rem; }
 @keyframes sk { to { background-position: -200% 0; } }
 @keyframes pop { 0% { transform: scale(.85); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
+@keyframes rise { 0% { transform: translateY(6px); opacity: 0 } 100% { transform: none; opacity: 1 } }
+@keyframes ring { 0% { transform: scale(.6); opacity: .7 } 100% { transform: scale(1.9); opacity: 0 } }
+@keyframes float-up { 0% { transform: translate(0, 0) scale(1); opacity: 1 } 100% { transform: translate(var(--dx), -140px) scale(.4); opacity: 0 } }
 .animate-pop { animation: pop .25s ease-out; }
+.animate-rise { animation: rise .35s ease-out both; }
+.animate-ring { animation: ring 1.6s ease-out infinite; }
+.animate-float-up { animation: float-up 1.4s ease-out forwards; }
+
+/* Glow under primary actions in dark mode only. */
+.dark .glow-brand { box-shadow: 0 8px 30px -8px rgba(139, 92, 246, .55); }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

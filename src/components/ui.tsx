@@ -4,13 +4,13 @@ import { cn, initials } from "@/lib/utils";
 
 type BtnVariant = "primary" | "secondary" | "ghost" | "danger";
 const btn: Record<BtnVariant, string> = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700 shadow-sm",
-  secondary: "bg-white text-zinc-800 border border-zinc-200 hover:bg-zinc-50",
+  primary: "bg-brand-600 text-white hover:bg-brand-strong shadow-sm glow-brand",
+  secondary: "bg-surface text-zinc-800 border border-zinc-200 hover:bg-zinc-50",
   ghost: "text-zinc-600 hover:bg-zinc-100",
-  danger: "bg-white text-red-600 border border-red-200 hover:bg-red-50",
+  danger: "bg-surface text-red-600 border border-red-200 hover:bg-red-50",
 };
 export const btnClass = (v: BtnVariant = "primary", size: "sm" | "md" = "md") =>
-  cn("inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
+  cn("inline-flex items-center justify-center gap-2 rounded-xl font-medium transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
     size === "sm" ? "h-9 px-3 text-sm" : "h-11 px-5 text-sm", btn[v]);
 
 export function Button({ variant = "primary", size = "md", className, ...p }: ComponentProps<"button"> & { variant?: BtnVariant; size?: "sm" | "md" }) {
@@ -20,14 +20,14 @@ export function LinkButton({ variant = "primary", size = "md", className, ...p }
   return <Link className={cn(btnClass(variant, size), className)} {...p} />;
 }
 export function Card({ className, ...p }: ComponentProps<"div">) {
-  return <div className={cn("rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,.04)]", className)} {...p} />;
+  return <div className={cn("rounded-2xl border border-zinc-200/80 bg-surface shadow-[0_1px_2px_rgba(16,24,40,.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,.04)]", className)} {...p} />;
 }
 export function Badge({ tone = "brand", className, ...p }: ComponentProps<"span"> & { tone?: "brand" | "zinc" | "green" | "amber" | "red" }) {
   const t = { brand: "bg-brand-50 text-brand-700 ring-brand-200", zinc: "bg-zinc-100 text-zinc-700 ring-zinc-200",
     green: "bg-emerald-50 text-emerald-700 ring-emerald-200", amber: "bg-amber-50 text-amber-800 ring-amber-200", red: "bg-red-50 text-red-700 ring-red-200" }[tone];
   return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset", t, className)} {...p} />;
 }
-const fieldCls = "w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100 placeholder:text-zinc-400";
+const fieldCls = "w-full rounded-xl border border-zinc-200 bg-surface dark:bg-zinc-50 px-3.5 py-2.5 text-base sm:text-sm text-zinc-900 outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100 placeholder:text-zinc-400";
 export function Input(p: ComponentProps<"input">) { return <input {...p} className={cn(fieldCls, p.className)} />; }
 export function Textarea(p: ComponentProps<"textarea">) { return <textarea rows={4} {...p} className={cn(fieldCls, p.className)} />; }
 export function Select({ options, placeholder, ...p }: ComponentProps<"select"> & { options: readonly string[] | Record<string, string>; placeholder?: string }) {
@@ -72,7 +72,7 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 }
 export function EmptyState({ icon, title, text, action }: { icon: ReactNode; title: string; text: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center">
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-zinc-300 bg-surface px-6 py-12 text-center">
       <div className="mb-3 rounded-2xl bg-brand-50 p-3 text-brand-600">{icon}</div>
       <p className="font-medium text-zinc-900">{title}</p>
       <p className="mt-1 max-w-sm text-sm text-zinc-500">{text}</p>
@@ -85,7 +85,7 @@ export function Tabs({ tabs, active }: { tabs: { href: string; label: string; ke
     <div className="mb-5 flex gap-1 overflow-x-auto rounded-xl bg-zinc-100 p-1">
       {tabs.map((t) => (
         <Link key={t.key} href={t.href} className={cn("whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium transition",
-          active === t.key ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-800")}>
+          active === t.key ? "bg-surface text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-800")}>
           {t.label}{t.count ? <span className="ml-1.5 rounded-full bg-brand-600 px-1.5 text-xs text-white">{t.count}</span> : null}
         </Link>
       ))}

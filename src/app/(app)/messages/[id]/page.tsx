@@ -16,7 +16,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   if (!peer || isBlockedEither(u.id, peer)) notFound();
   const p = get<{ full_name: string; avatar_path: string | null; department: string }>("SELECT full_name, avatar_path, department FROM profiles WHERE user_id = ?", peer)!;
   return (
-    <div className="-mx-4 -mt-6 flex h-[calc(100dvh-8.5rem)] flex-col bg-white lg:mx-0 lg:mt-0 lg:h-[calc(100dvh-5rem)] lg:rounded-2xl lg:border lg:border-zinc-200">
+    <div className="-mx-4 -mt-6 flex h-[calc(100dvh-8.5rem)] flex-col bg-surface lg:mx-0 lg:mt-0 lg:h-[calc(100dvh-5rem)] lg:rounded-2xl lg:border lg:border-zinc-200">
       <div className="flex items-center gap-3 border-b border-zinc-200 px-4 py-3">
         <Link href="/messages" aria-label="Back" className="rounded-lg p-1 text-zinc-500 hover:bg-zinc-100"><ArrowLeft className="size-5" /></Link>
         <Link href={`/profile/${peer}`} className="flex items-center gap-3">

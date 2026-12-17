@@ -34,7 +34,7 @@ export function SideNav({ counts, isAdmin }: { counts: Counts; isAdmin: boolean 
       ))}
       {isAdmin && (
         <Link href="/admin" className={cn("mt-3 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
-          isActive(p, "/admin") ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100")}>
+          isActive(p, "/admin") ? "bg-zinc-900 text-zinc-50" : "text-zinc-600 hover:bg-zinc-100")}>
           <Shield className="size-[18px]" />Admin
         </Link>
       )}
@@ -46,9 +46,9 @@ export function BottomNav({ counts }: { counts: Counts }) {
   const p = usePathname();
   const mobile = [items[0], items[1], items[3], items[4], { href: "/menu", label: "More", icon: Menu }];
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-zinc-200 bg-surface/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
       {mobile.map((i) => (
-        <Link key={i.href} href={i.href} className={cn("relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium",
+        <Link key={i.href} href={i.href} className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium transition active:scale-95",
           isActive(p, i.href) ? "text-brand-700" : "text-zinc-500")}>
           <i.icon className="size-5" />{i.label === "Ask a Senior" ? "Ask" : i.label}
           {i.href === "/messages" && counts.messages > 0 && <span className="absolute right-[28%] top-1.5 size-2 rounded-full bg-brand-600" />}

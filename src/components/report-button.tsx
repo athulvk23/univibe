@@ -15,7 +15,7 @@ export function ReportButton({ type, id, label = "Report" }: { type: "user" | "m
       </button>
       {open && (
         <div role="dialog" aria-modal className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setOpen(false)}>
-          <div className="animate-pop w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="animate-pop w-full max-w-md rounded-2xl bg-surface p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <h2 className="font-semibold">Report {type}</h2>
             <p className="mt-1 text-sm text-zinc-500">Reports are confidential and reviewed by moderators.</p>
             <ActionForm action={report} onSuccess={() => setOpen(false)} className="mt-4 space-y-3">

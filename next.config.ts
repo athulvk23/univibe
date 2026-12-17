@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
     },
   },
   allowedDevOrigins: testHosts,
+  devIndicators: false,
   serverExternalPackages: ["bcryptjs"],
   experimental: { serverActions: { bodySizeLimit: "5mb", allowedOrigins: testHosts.map((h) => (h.startsWith("192.") ? `${h}:3000` : h)) } },
 };

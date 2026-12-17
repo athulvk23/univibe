@@ -14,7 +14,7 @@ Demo logins (development only, also printed by the seed script):
 
 Emails (verification, password reset) are not really sent locally — open http://localhost:3000/dev/mailbox.
 
-Other scripts: `npm run db:unseed` (remove demo data only), `npm run test:security` (needs the dev server running), `npm run lint`, `npm run typecheck`, `npm run build`.
+Other scripts: `npm run test:e2e` (Playwright, phone-sized; cleans up its own test accounts), `npm run db:unseed` (remove demo data only), `npm run test:security` (needs the dev server running), `npm run lint`, `npm run typecheck`, `npm run build`.
 
 Optional `.env.local` (see `.env.example`): `ALLOWED_EMAIL_DOMAINS`, `APP_URL`, `DATABASE_PATH`.
 To start fresh, stop the server and delete the `data/` folder.

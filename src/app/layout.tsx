@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { Toaster } from "@/components/toaster";
+import { getTheme, THEME_COLOR } from "@/lib/theme";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -8,12 +9,18 @@ const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: { default: "UniVibe — Your Campus, Your Community", template: "%s · UniVibe" },
   description: "The verified student community for SRMIST: friends, seniors, mentors and campus guidance.",
+  applicationName: "UniVibe",
+  appleWebApp: { capable: true, title: "UniVibe", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
 };
-export const viewport: Viewport = { themeColor: "#7c3aed" };
+export async function generateViewport(): Promise<Viewport> {
+  return { themeColor: THEME_COLOR[await getTheme()], viewportFit: "cover", width: "device-width", initialScale: 1 };
+}
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const theme = await getTheme();
   return (
-    <html lang="en" className={`${geist.variable} h-full antialiased`}>
+    <html lang="en" className={`${geist.variable} ${theme === "dark" ? "dark" : ""} h-full antialiased`}>
       <body className="min-h-full font-sans">
         {children}
         <Toaster />

@@ -69,11 +69,11 @@ export function Chat({ conversationId, me }: { conversationId: number; me: strin
         <div ref={endRef} />
       </div>
       {canSend ? (
-        <form onSubmit={send} className="flex items-end gap-2 border-t border-zinc-200 p-3">
+        <form onSubmit={send} className="flex items-end gap-2 border-t border-zinc-200 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-3">
           <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={1} placeholder="Write a message…" aria-label="Message"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(e); } }}
-            className="max-h-32 flex-1 resize-none rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-100" />
-          <button aria-label="Send" disabled={!text.trim()} className="grid size-11 place-items-center rounded-xl bg-brand-600 text-white transition hover:bg-brand-700 disabled:opacity-40"><SendHorizontal className="size-5" /></button>
+            className="max-h-32 flex-1 resize-none rounded-xl border border-zinc-200 bg-surface px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-100" />
+          <button aria-label="Send" disabled={!text.trim()} className="grid size-11 place-items-center rounded-xl bg-brand-600 text-white transition hover:bg-brand-strong disabled:opacity-40"><SendHorizontal className="size-5" /></button>
         </form>
       ) : <p className="border-t border-zinc-200 p-4 text-center text-sm text-zinc-500">You&apos;re no longer connected, so new messages are turned off.</p>}
     </>

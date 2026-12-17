@@ -9,6 +9,7 @@ import { changePassword, deleteAccount } from "@/app/actions/auth";
 import { ActionForm, Submit } from "@/components/action-form";
 import { InterestPicker } from "@/components/interest-picker";
 import { Avatar, Badge, Card, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export const metadata = { title: "My profile" };
 export default async function SettingsPage() {
@@ -51,6 +52,10 @@ export default async function SettingsPage() {
           <p className="text-xs text-zinc-500">Mentorship preferences live in <Link href="/mentors?tab=become" className="text-brand-700 underline">Mentorship Hub → Become a mentor</Link>.</p>
           <div className="flex justify-end"><Submit>Save profile</Submit></div>
         </ActionForm>
+      </Card>
+      <Card className="flex items-center justify-between gap-3 p-6">
+        <div><h2 className="font-semibold">Appearance</h2><p className="text-sm text-zinc-500">Premium black or light. Saved on this device.</p></div>
+        <ThemeToggle withLabel className="border border-zinc-200 px-4" />
       </Card>
       <Card className="p-6">
         <h2 className="mb-4 font-semibold">Change password</h2>

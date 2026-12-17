@@ -22,7 +22,7 @@ export default async function Mailbox() {
       <div className="mt-6 space-y-3">
         {mails.length === 0 && <p className="text-sm text-zinc-500">No emails yet.</p>}
         {mails.map((m) => (
-          <div key={m.id} className="rounded-2xl border border-zinc-200 bg-white p-4">
+          <div key={m.id} className="rounded-2xl border border-zinc-200 bg-surface p-4">
             <p className="text-xs text-zinc-500">To {m.to_email} · {m.created_at} UTC</p>
             <p className="mt-1 font-medium">{m.subject}</p>
             <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-700">{linkify(m.body)}</p>

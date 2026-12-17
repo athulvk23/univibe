@@ -31,7 +31,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
       <Card className="overflow-hidden">
         <div className="h-28 bg-gradient-to-r from-brand-200 via-brand-100 to-brand-50" />
         <div className="px-6 pb-6">
-          <Avatar name={p.full_name} userId={id} hasPhoto={!!p.avatar_path} size={96} className="-mt-12 ring-4 ring-white" />
+          <Avatar name={p.full_name} userId={id} hasPhoto={!!p.avatar_path} size={96} className="-mt-12 ring-4 ring-surface" />
           <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="flex items-center gap-2 text-2xl font-semibold">{p.full_name}{!!p.is_demo && <DemoBadge />}</h1>
