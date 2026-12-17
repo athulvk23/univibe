@@ -6,6 +6,8 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { InterestPicker } from "@/components/interest-picker";
 import { DEPARTMENTS, DEGREES, allowedDomains } from "@/lib/constants";
+import { collegeEmailProves } from "@/lib/mail";
+import { openTesting } from "@/lib/open-testing";
 
 export const metadata = { title: "Create account" };
 export default async function RegisterPage() {
@@ -14,7 +16,11 @@ export default async function RegisterPage() {
   return (
     <>
       <h1 className="text-xl font-semibold">Join UniVibe</h1>
-      <p className="mt-1 text-sm text-zinc-500">Students with a {domains} email are verified instantly. Others can verify with a college ID.</p>
+      <p className="mt-1 text-sm text-zinc-500">{openTesting()
+        ? "UniVibe is in open testing: any email works and you're in straight away."
+        : collegeEmailProves()
+          ? <>Students with a {domains} email are verified instantly. Others can verify with a college ID.</>
+          : "After signing up, verify you're a student by uploading your college ID."}</p>
       <ActionForm action={register} className="mt-6 space-y-4">
         <Field label="Full name"><Input name="full_name" required maxLength={80} autoComplete="name" /></Field>
         <Field label="College email" hint="Never shown on your profile."><Input name="email" type="email" required autoComplete="email" /></Field>

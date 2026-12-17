@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { get } from "@/lib/db";
 import { allowedDomains } from "@/lib/constants";
 import { collegeEmailProves, realEmail, testMailboxEnabled } from "@/lib/mail";
+import { openTesting, verifyForTesting } from "@/lib/open-testing";
 import { submitIdVerification } from "@/app/actions/profile";
 import { resendVerification } from "@/app/actions/auth";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -14,6 +15,8 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   const u = await requireUser();
   const sp = await searchParams;
   if (u.verification_status === "verified" && !sp.done) redirect("/home");
+  // Accounts made before open testing was switched on get in too.
+  if (openTesting() && u.verification_status !== "verified" && u.role !== "admin") { await verifyForTesting(u.id); redirect("/home"); }
   const collegeDomain = allowedDomains().includes(u.email.split("@")[1]?.toLowerCase() ?? "");
   const domainOk = collegeDomain && collegeEmailProves();
   const showTestMailbox = !realEmail() && testMailboxEnabled();

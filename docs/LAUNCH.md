@@ -12,6 +12,7 @@
 - `DATABASE_URL` — production database, session pooler (port 5432), role `univibe_app`. A copy is in `data/prod.env` on the maintainer's PC (git-ignored).
 - `ALLOWED_EMAIL_DOMAINS` — `srmist.edu.in` (confirm the official domain with SRMIST).
 - `ENABLE_TEST_MAILBOX` — `1` until real email is set up; remove it afterwards.
+- `OPEN_TESTING` — `1` = **open testing**: every sign-up (any email) is verified instantly, no email or ID check. **Delete it before the real launch** and redeploy; afterwards students verify normally.
 
 ## Admin
 Production admin: `admin@univibe.local`. The password is in `data/prod-admin-credentials.txt` on the maintainer's PC. To reset it:

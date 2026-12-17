@@ -8,6 +8,7 @@ import { removeUpload } from "@/lib/uploads";
 import { createSession, destroySession, issueToken, consumeToken, requireUser } from "@/lib/auth";
 import { sendMail, appUrl } from "@/lib/mail";
 import { rateLimit } from "@/lib/rate-limit";
+import { openTesting, verifyForTesting } from "@/lib/open-testing";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { DEPARTMENTS, DEGREES, INTERESTS } from "@/lib/constants";
 
@@ -47,6 +48,11 @@ export async function register(_: ActionResult | null, fd: FormData): Promise<Ac
     await run(`INSERT INTO profiles (user_id, full_name, age, department, degree, academic_year, campus, bio, interests)
          VALUES (?,?,?,?,?,?,?,?,?)`, id, d.full_name, d.age, d.department, d.degree, d.academic_year, d.campus, d.bio, JSON.stringify(d.interests));
   });
+  if (openTesting()) {
+    await verifyForTesting(id);
+    await createSession(id);
+    redirect("/home");
+  }
   await sendVerification(id, d.email);
   await createSession(id);
   redirect("/verify");
