@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { openTesting } from "@/lib/open-testing";
 import { ShieldCheck } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { get } from "@/lib/db";
@@ -18,13 +19,13 @@ export default async function SettingsPage() {
   const vs = { verified: ["green", "Verified student"], pending: ["amber", "Verification pending"], rejected: ["red", "Verification rejected"], unverified: ["zinc", "Not verified"] }[u.verification_status] as ["green", string];
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <PageHeader title="My profile" subtitle="Your college email and age are never shown to other students." action={u.verification_status === "verified" ? <Link href={`/profile/${u.id}`} className="text-sm text-brand-700 hover:underline" prefetch={false}>View as others see it</Link> : undefined} />
+      <PageHeader title="My profile" subtitle="Your email and age are never shown to other students." action={u.verification_status === "verified" ? <Link href={`/profile/${u.id}`} className="text-sm text-brand-700 hover:underline" prefetch={false}>View as others see it</Link> : undefined} />
       <Card className="flex flex-wrap items-center gap-4 p-5">
         <Avatar name={u.full_name} userId={u.id} hasPhoto={!!u.avatar_path} size={72} />
         <div className="flex-1">
           <p className="font-medium">{u.full_name}</p>
           <p className="text-sm text-zinc-500">{u.email} <span className="text-xs">(private)</span></p>
-          <div className="mt-1 flex items-center gap-2"><Badge tone={vs[0]}><ShieldCheck className="size-3" />{vs[1]}</Badge>{u.verification_status !== "verified" && <Link href="/verify" className="text-xs text-brand-700 underline">Verify now</Link>}</div>
+          {!openTesting() && <div className="mt-1 flex items-center gap-2"><Badge tone={vs[0]}><ShieldCheck className="size-3" />{vs[1]}</Badge>{u.verification_status !== "verified" && <Link href="/verify" className="text-xs text-brand-700 underline">Verify now</Link>}</div>}
         </div>
         <div className="flex flex-col gap-2">
           <ActionForm action={uploadAvatar} className="flex items-center gap-2">
@@ -47,7 +48,7 @@ export default async function SettingsPage() {
           <Field label="Interests"><InterestPicker initial={list(p.interests)} /></Field>
           <Field label="Skills" hint="Comma-separated, e.g. Python, Figma, Public speaking"><Input name="skills" defaultValue={list(p.skills).join(", ")} maxLength={300} /></Field>
           <h3 className="pt-2 text-sm font-semibold">Privacy</h3>
-          <Field label="Who can see my intro, interests and skills"><Select name="visibility" defaultValue={p.visibility} options={{ verified: "All verified students", connections: "Only my connections" }} /></Field>
+          <Field label="Who can see my intro, interests and skills"><Select name="visibility" defaultValue={p.visibility} options={{ verified: openTesting() ? "All students" : "All verified students", connections: "Only my connections" }} /></Field>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="show_in_discover" defaultChecked={!!p.show_in_discover} className="accent-brand-600" />Show me in Discover</label>
           <p className="text-xs text-zinc-500">Mentorship preferences live in <Link href="/mentors?tab=become" className="text-brand-700 underline">Mentorship Hub → Become a mentor</Link>.</p>
           <div className="flex justify-end"><Submit>Save profile</Submit></div>

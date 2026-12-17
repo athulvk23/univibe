@@ -13,7 +13,7 @@
 - `ALLOWED_EMAIL_DOMAINS` — `srmist.edu.in` (confirm the official domain with SRMIST).
 - `ENABLE_TEST_MAILBOX` — `1` until real email is set up; remove it afterwards.
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (public by design) and `REALTIME_SECRET` (secret) — instant chat updates.
-- `OPEN_TESTING` — `1` = **open testing**: every sign-up (any email) is verified instantly, no email or ID check. **Delete it before the real launch** and redeploy; afterwards students verify normally.
+- `OPEN_TESTING` — `1` = **verification off** (current setting): every sign-up (any email) gets in instantly, and the app hides all verification wording. **To bring verification back:** delete it in Vercel and redeploy; the verify step, badges and college-email wording return automatically.
 
 ## Admin
 Production admin: `admin@univibe.local`. The password is in `data/prod-admin-credentials.txt` on the maintainer's PC. To reset it:

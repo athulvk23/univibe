@@ -8,7 +8,7 @@ const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Uni-Verse — Your Campus, Your Community", template: "%s · Uni-Verse" },
-  description: "The verified student community for SRMIST: friends, seniors, mentors and campus guidance.",
+  description: "The student community for SRMIST: friends, seniors, mentors and campus guidance.",
   applicationName: "Uni-Verse",
   appleWebApp: { capable: true, title: "Uni-Verse", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },

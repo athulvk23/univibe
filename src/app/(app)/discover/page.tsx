@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Search, GraduationCap } from "lucide-react";
 import { requireVerified } from "@/lib/auth";
+import { openTesting } from "@/lib/open-testing";
 import { get } from "@/lib/db";
 import { list, yearLabel } from "@/lib/utils";
 import { findStudents } from "@/lib/students";
@@ -43,7 +44,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   }
   return (
     <>
-      <PageHeader title="Discover students" subtitle={`${students.length} verified students match your filters`} />
+      <PageHeader title="Discover students" subtitle={`${students.length} ${openTesting() ? "" : "verified "}students match your filters`} />
       <Tabs tabs={tabs} active="browse" />
       <Card className="mb-6 p-4">
         <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

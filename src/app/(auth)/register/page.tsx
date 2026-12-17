@@ -23,7 +23,7 @@ export default async function RegisterPage() {
           : "After signing up, verify you're a student by uploading your college ID."}</p>
       <ActionForm action={register} className="mt-6 space-y-4">
         <Field label="Full name"><Input name="full_name" required maxLength={80} autoComplete="name" /></Field>
-        <Field label="College email" hint="Never shown on your profile."><Input name="email" type="email" required autoComplete="email" /></Field>
+        <Field label={openTesting() ? "Email" : "College email"} hint="Never shown on your profile."><Input name="email" type="email" required autoComplete="email" /></Field>
         <Field label="Password" hint="At least 8 characters with a letter and a number."><Input name="password" type="password" required minLength={8} autoComplete="new-password" /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Age" hint="Minimum 17. Never shown publicly."><Input name="age" type="number" min={17} max={99} required /></Field>
