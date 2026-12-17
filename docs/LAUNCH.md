@@ -12,6 +12,7 @@
 - `DATABASE_URL` — production database, session pooler (port 5432), role `univibe_app`. A copy is in `data/prod.env` on the maintainer's PC (git-ignored).
 - `ALLOWED_EMAIL_DOMAINS` — `srmist.edu.in` (confirm the official domain with SRMIST).
 - `ENABLE_TEST_MAILBOX` — `1` until real email is set up; remove it afterwards.
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (public by design) and `REALTIME_SECRET` (secret) — instant chat updates.
 - `OPEN_TESTING` — `1` = **open testing**: every sign-up (any email) is verified instantly, no email or ID check. **Delete it before the real launch** and redeploy; afterwards students verify normally.
 
 ## Admin

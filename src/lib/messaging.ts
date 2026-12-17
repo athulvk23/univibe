@@ -9,6 +9,7 @@ export async function conversationPeer(me: string, convId: number): Promise<stri
 }
 /** Sending requires membership + an accepted connection + no block in either direction. */
 export async function canSend(me: string, peer: string) {
-  return (await isConnected(me, peer)) && !(await isBlockedEither(me, peer))
-    && !!(await get("SELECT 1 FROM users WHERE id = ? AND status = 'active'", peer));
+  const [connected, blocked, active] = await Promise.all([
+    isConnected(me, peer), isBlockedEither(me, peer), get("SELECT 1 FROM users WHERE id = ? AND status = 'active'", peer)]);
+  return connected && !blocked && !!active;
 }

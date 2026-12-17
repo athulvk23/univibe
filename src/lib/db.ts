@@ -17,7 +17,7 @@ function client(): Sql {
     if (/pooler\.supabase\.com:6543/.test(url)) throw new Error("DATABASE_URL must use the Supabase session pooler (port 5432), not 6543");
     g.__uvsql = postgres(url, {
       prepare: false,
-      max: Number(process.env.DB_POOL_MAX || 3), // small: each serverless instance holds its own pool
+      max: Number(process.env.DB_POOL_MAX || 5), // small: each serverless instance holds its own pool
       idle_timeout: 10, // hand idle connections back quickly so instances don't hoard pooler slots
       connect_timeout: 15,
       ssl: /localhost|127\.0\.0\.1/.test(url) ? false : "require",

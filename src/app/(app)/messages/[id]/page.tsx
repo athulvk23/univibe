@@ -7,6 +7,7 @@ import { conversationPeer } from "@/lib/messaging";
 import { isBlockedEither } from "@/lib/social";
 import { Avatar } from "@/components/ui";
 import { Chat } from "./chat";
+import { topicFor } from "@/lib/realtime";
 
 export const metadata = { title: "Chat" };
 export default async function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
@@ -24,7 +25,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
           <div><p className="font-medium leading-tight">{p.full_name}</p><p className="text-xs text-zinc-500">{p.department}</p></div>
         </Link>
       </div>
-      <Chat conversationId={id} me={u.id} />
+      <Chat conversationId={id} me={u.id} liveTopic={topicFor("conv", id)} />
     </div>
   );
 }

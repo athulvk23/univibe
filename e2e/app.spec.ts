@@ -95,6 +95,28 @@ test("real-time messaging between two phones, with unread and Seen", async () =>
   await boxB.fill("Hi A, B here!");
   await pageB.getByRole("button", { name: "Send" }).click();
   await expect(pageA.getByText("Hi A, B here!")).toBeVisible({ timeout: 10_000 });
+
+  // INSTANT delivery (realtime push). B waits on the inbox list, which never polls: the new message can only
+  // show up there through the push + refresh.
+  await pageB.goto("/messages");
+  await expect(pageB.getByRole("heading", { name: "Messages" })).toBeVisible();
+  await pageB.waitForTimeout(2500); // let the live connection open
+  await box.fill("Live to the inbox");
+  await box.press("Enter");
+  await expect(pageB.getByText("Live to the inbox")).toBeVisible({ timeout: 5_000 });
+
+  // Open chat: with realtime connected the fallback poll runs only every 10 s, so arrival in < 3 s proves the push.
+  await pageB.locator("a[href^='/messages/']").filter({ hasText: A.name }).click();
+  await expect(pageB.getByText("Live to the inbox")).toBeVisible();
+  await pageB.waitForTimeout(3500);
+  for (const n of [1, 2]) {
+    const t0 = Date.now();
+    await box.fill(`Instant ${n}`);
+    await box.press("Enter");
+    await expect(pageB.getByText(`Instant ${n}`)).toBeVisible({ timeout: 3_000 });
+    console.log(`message ${n} reached the other phone in ${Date.now() - t0} ms`);
+    await pageB.waitForTimeout(1500);
+  }
 });
 
 test("Ask a Senior: question, answer, notification, helpful vote", async () => {

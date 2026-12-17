@@ -5,6 +5,7 @@ import { conversationPeer, canSend } from "@/lib/messaging";
 import { isBlockedEither } from "@/lib/social";
 import { notify } from "@/lib/notify";
 import { rateLimit } from "@/lib/rate-limit";
+import { pingSoon, topicFor } from "@/lib/realtime";
 
 async function auth(id: string) {
   const me = await getCurrentUser();
@@ -19,24 +20,36 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const a = await auth(id);
   if ("error" in a) return a.error;
   const after = intId(req.nextUrl.searchParams.get("after") || 0);
-  await run("UPDATE messages SET read_at = now() WHERE conversation_id = ? AND sender_id <> ? AND read_at IS NULL", intId(id), a.me.id);
-  const messages = await all("SELECT id, sender_id, body, created_at, read_at FROM messages WHERE conversation_id = ? AND id > ? ORDER BY id LIMIT 200", intId(id), after);
-  const lastMineRead = (await get<{ id: number }>("SELECT max(id) id FROM messages WHERE conversation_id = ? AND sender_id = ? AND read_at IS NOT NULL", intId(id), a.me.id))?.id ?? 0;
-  return NextResponse.json({ messages, lastMineRead, canSend: await canSend(a.me.id, a.peer) }, { headers: { "Cache-Control": "no-store" } });
+  const conv = intId(id);
+  // Independent reads run in parallel to keep delivery fast.
+  const [messages, lastMine, sendable, seen] = await Promise.all([
+    all("SELECT id, sender_id, body, created_at, read_at FROM messages WHERE conversation_id = ? AND id > ? ORDER BY id LIMIT 200", conv, after),
+    get<{ id: number }>("SELECT max(id) id FROM messages WHERE conversation_id = ? AND sender_id = ? AND read_at IS NOT NULL", conv, a.me.id),
+    canSend(a.me.id, a.peer),
+    run("UPDATE messages SET read_at = now() WHERE conversation_id = ? AND sender_id <> ? AND read_at IS NULL", conv, a.me.id),
+  ]);
+  if (seen.changes) pingSoon(topicFor("conv", conv), topicFor("user", a.peer)); // sender sees "Seen" at once
+  return NextResponse.json({ messages, lastMineRead: lastMine?.id ?? 0, canSend: sendable }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const a = await auth(id);
   if ("error" in a) return a.error;
-  if (!await canSend(a.me.id, a.peer)) return NextResponse.json({ error: "You can only message your connections." }, { status: 403 });
-  if (!(await rateLimit(`msg:${a.me.id}`, 30, 60_000))) return NextResponse.json({ error: "Slow down a little." }, { status: 429 });
   const body = String((await req.json().catch(() => ({})))?.body ?? "").trim();
   if (!body || body.length > 2000) return NextResponse.json({ error: "Message must be 1–2000 characters." }, { status: 400 });
-  const r = await run("INSERT INTO messages (conversation_id, sender_id, body) VALUES (?,?,?) RETURNING id", intId(id), a.me.id, body);
-  await run("UPDATE conversations SET last_message_at = now() WHERE id = ?", intId(id));
+  const conv = intId(id);
+  const [sendable, allowed] = await Promise.all([canSend(a.me.id, a.peer), rateLimit(`msg:${a.me.id}`, 30, 60_000)]);
+  if (!sendable) return NextResponse.json({ error: "You can only message your connections." }, { status: 403 });
+  if (!allowed) return NextResponse.json({ error: "Slow down a little." }, { status: 429 });
+  const r = await run("INSERT INTO messages (conversation_id, sender_id, body) VALUES (?,?,?) RETURNING id", conv, a.me.id, body);
+  pingSoon(topicFor("conv", conv)); // the other phone's open chat fetches it right away
   const link = `/messages/${id}`;
-  if (!await get("SELECT 1 FROM notifications WHERE user_id = ? AND link = ? AND read_at IS NULL", a.peer, link))
-    await notify(a.peer, "message", `New message from ${a.me.full_name}`, body.slice(0, 80), link);
+  const [, unreadNote] = await Promise.all([
+    run("UPDATE conversations SET last_message_at = now() WHERE id = ?", conv),
+    get("SELECT 1 FROM notifications WHERE user_id = ? AND link = ? AND read_at IS NULL", a.peer, link),
+  ]);
+  if (!unreadNote) await notify(a.peer, "message", `New message from ${a.me.full_name}`, body.slice(0, 80), link); // pings their badges/lists
+  else pingSoon(topicFor("user", a.peer));
   return NextResponse.json({ id: Number(r.rows[0].id) });
 }

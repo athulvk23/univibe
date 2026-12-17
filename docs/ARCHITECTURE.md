@@ -8,7 +8,7 @@
 | Schema | `db/postgres/001_init.sql` |
 | Auth | Own implementation: bcrypt (cost 12) password hashes, random 256-bit session tokens stored as SHA-256 hashes, httpOnly SameSite=Lax cookie, 30-day expiry |
 | Email | SMTP via nodemailer when `SMTP_*` is set; otherwise the `dev_mailbox` table, viewable at `/dev/mailbox` (in production only with `ENABLE_TEST_MAILBOX=1`) |
-| Realtime | Chat polls `/api/conversations/[id]/messages`: 2.5 s while active, slowing to 15 s when idle, paused in the background |
+| Realtime | Supabase Realtime Broadcast: after a message or notification the server sends a content-free `ping` to an unguessable channel (HMAC of `REALTIME_SECRET`); the phone then fetches through the normal permission-checked API. Open chats fetch at once; badges and lists refresh. Polling (10–30 s, or 2.5–15 s if realtime is unavailable) is only a safety net |
 | Rate limits | `rate_events` table, shared by all server instances |
 | Hosting | Vercel (region `bom1`, see `vercel.json`) |
 | Files | `files` table (bytea, max 3 MB); type checked by magic bytes; served only through authorized route handlers |

@@ -7,12 +7,15 @@ import { SideNav, BottomNav } from "@/components/nav";
 import { Avatar } from "@/components/ui";
 import { logout } from "@/app/actions/auth";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LiveRefresh } from "@/components/live";
+import { topicFor } from "@/lib/realtime";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await requireUser();
   const counts = await navCounts(u.id);
   return (
     <div className="min-h-screen">
+      <LiveRefresh topic={topicFor("user", u.id)} />
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-zinc-200 bg-surface px-4 py-5 lg:flex">
         <div className="flex items-center justify-between px-2"><Logo href="/home" /><ThemeToggle /></div>
         <div className="mt-6 flex-1 overflow-y-auto"><SideNav counts={counts} isAdmin={u.role === "admin"} /></div>

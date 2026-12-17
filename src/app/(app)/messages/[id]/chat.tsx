@@ -4,10 +4,11 @@ import { SendHorizontal } from "lucide-react";
 import { ReportButton } from "@/components/report-button";
 import { toast } from "@/components/toaster";
 import { cn, toDate } from "@/lib/utils";
+import { useLive } from "@/components/live";
 
 type M = { id: number; sender_id: string; body: string; created_at: string };
 
-export function Chat({ conversationId, me }: { conversationId: number; me: string }) {
+export function Chat({ conversationId, me, liveTopic }: { conversationId: number; me: string; liveTopic: string | null }) {
   const [msgs, setMsgs] = useState<M[]>([]);
   const [lastRead, setLastRead] = useState(0);
   const [canSend, setCanSend] = useState(true);
@@ -16,14 +17,22 @@ export function Chat({ conversationId, me }: { conversationId: number; me: strin
   const lastId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
 
-  // Adaptive polling (stays well inside free hosting limits): every 2.5s for a minute after any activity,
-  // then 6s, then 15s after 3 idle minutes; paused while the app is in the background.
+  // New messages arrive instantly through a realtime ping (useLive below). Polling is only the safety net:
+  // with realtime connected it runs every 10–30 s; without it, every 2.5 s after activity, slowing to 15 s.
   const lastActivity = useRef(0);
+  const refresh = useRef<() => void>(() => {});
+  const live = useRef(false);
+  const connected = useLive(liveTopic, () => { lastActivity.current = Date.now(); refresh.current(); });
+  useEffect(() => { live.current = connected; }, [connected]);
   useEffect(() => {
     let alive = true;
     lastActivity.current = Date.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const delay = () => { const idle = Date.now() - lastActivity.current; return idle < 60_000 ? 2500 : idle < 180_000 ? 6000 : 15_000; };
+    const delay = () => {
+      const idle = Date.now() - lastActivity.current;
+      if (live.current) return idle < 60_000 ? 10_000 : 30_000;
+      return idle < 60_000 ? 2500 : idle < 180_000 ? 6000 : 15_000;
+    };
     const schedule = () => { clearTimeout(timer); if (alive && document.visibilityState === "visible") timer = setTimeout(tick, delay()); };
     const tick = async () => { await poll(); schedule(); };
     const poll = async () => {
@@ -36,6 +45,7 @@ export function Chat({ conversationId, me }: { conversationId: number; me: strin
         setLastRead(d.lastMineRead); setCanSend(d.canSend); setLoaded(true);
       } catch { /* offline: retry next tick */ }
     };
+    refresh.current = () => { void tick(); };
     const onVisible = () => { if (document.visibilityState === "visible") { lastActivity.current = Date.now(); void tick(); } else clearTimeout(timer); };
     document.addEventListener("visibilitychange", onVisible);
     void tick();
