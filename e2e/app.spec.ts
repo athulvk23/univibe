@@ -206,7 +206,7 @@ test("ID verification: non-college email uploads ID, admin approves", async ({ b
 const ROUTES = ["/home", "/discover", "/discover?view=browse", "/connections", "/messages", "/ask", "/mentors", "/guidance", "/notifications", "/settings", "/menu"];
 for (const theme of ["dark", "light"] as const) {
   test(`every page fits a phone screen with no errors (${theme})`, async () => {
-    await pageA.context().addCookies([{ name: "uv_theme", value: theme, url: "http://localhost:3000" }]);
+    await pageA.context().addCookies([{ name: "uv_theme", value: theme, url: process.env.BASE_URL || "http://localhost:3200" }]);
     const errors: string[] = [];
     pageA.on("pageerror", (e) => errors.push(e.message));
     pageA.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|_next\/hmr|WebSocket/.test(m.text())) errors.push(m.text()); });

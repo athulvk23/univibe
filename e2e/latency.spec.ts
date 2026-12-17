@@ -6,7 +6,7 @@ import fs from "node:fs";
 
 const url = fs.readFileSync(".env.local", "utf8").match(/^DATABASE_URL=(.*)$/m)![1];
 const sql = postgres(url, { prepare: false, max: 1, ssl: "require" });
-const base = process.env.BASE_URL || "http://localhost:3000";
+const base = process.env.BASE_URL || "http://localhost:3200";
 const run = Date.now().toString(36);
 
 async function makeUser(tag: string) {

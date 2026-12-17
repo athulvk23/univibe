@@ -16,7 +16,7 @@ Demo logins (development only, also printed by the seed script):
 
 Emails (verification, password reset) are not really sent unless `SMTP_*` is set — open http://localhost:3000/dev/mailbox.
 
-Other scripts: `npm run test:e2e` (Playwright, phone-sized; cleans up its own test accounts), `npm run db:unseed` (remove demo data only), `npm run test:security` (needs the dev server running)
+Other scripts: `npm run test:e2e` (Playwright, phone-sized; starts its own test server on :3200 with verification on, and cleans up its own test accounts), `npm run db:unseed` (remove demo data only), `npm run test:security` (needs the test server on :3200 — run `npm run test:e2e` once, or start it with `NEXT_DIST_DIR=.next-test OPEN_TESTING=0 npx next dev -p 3200`)
 `npm run lint:async` (strict check that every database call is awaited), `npm run lint`, `npm run typecheck`, `npm run build`.
 
 Other `.env.local` settings (see `.env.example`): `ALLOWED_EMAIL_DOMAINS`, `APP_URL`, `SMTP_*`, `ENABLE_TEST_MAILBOX`.

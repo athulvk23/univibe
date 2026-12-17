@@ -7,6 +7,8 @@ const testHosts = ["*.trycloudflare.com", "192.168.*.*", ...(process.env.EXTRA_H
 const isProd = process.env.NODE_ENV === "production";
 
 const nextConfig: NextConfig = {
+  // The E2E test server runs beside the normal dev server, so it needs its own build folder.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },

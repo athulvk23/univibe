@@ -3,7 +3,7 @@
 import crypto from "node:crypto";
 import { get, run, end } from "./pg.mjs";
 
-const BASE = process.env.BASE_URL || "http://localhost:3000";
+const BASE = process.env.BASE_URL || "http://localhost:3200"; // the test server (verification on)
 const tokens = [];
 async function sessionFor(userId) {
   const t = crypto.randomBytes(24).toString("base64url");
