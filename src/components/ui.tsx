@@ -10,7 +10,7 @@ const btn: Record<BtnVariant, string> = {
   danger: "bg-surface text-red-600 border border-red-200 hover:bg-red-50",
 };
 export const btnClass = (v: BtnVariant = "primary", size: "sm" | "md" = "md") =>
-  cn("inline-flex items-center justify-center gap-2 rounded-xl font-medium transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
+  cn("inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-medium transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
     size === "sm" ? "h-9 px-3 text-sm" : "h-11 px-5 text-sm", btn[v]);
 
 export function Button({ variant = "primary", size = "md", className, ...p }: ComponentProps<"button"> & { variant?: BtnVariant; size?: "sm" | "md" }) {

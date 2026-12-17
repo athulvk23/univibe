@@ -17,7 +17,7 @@ await tx(async () => {
   else {
     await run("INSERT INTO users (id, email, password_hash, email_verified_at, role) VALUES (?,?,?,now(),'admin')", id, email.toLowerCase(), hash);
     await run(`INSERT INTO profiles (user_id, full_name, age, department, degree, academic_year, bio, show_in_discover, verification_status)
-               VALUES (?, 'UniVibe Admin', 25, 'Other', 'Other', 6, 'Platform administrator.', 0, 'verified')`, id);
+               VALUES (?, 'Uni-Verse Admin', 25, 'Other', 'Other', 6, 'Platform administrator.', 0, 'verified')`, id);
   }
   await run("DELETE FROM sessions WHERE user_id = ?", id);
 });

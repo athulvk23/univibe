@@ -15,9 +15,9 @@ export default async function RegisterPage() {
   const domains = allowedDomains().map((d) => "@" + d).join(", ");
   return (
     <>
-      <h1 className="text-xl font-semibold">Join UniVibe</h1>
+      <h1 className="text-xl font-semibold">Join Uni-Verse</h1>
       <p className="mt-1 text-sm text-zinc-500">{openTesting()
-        ? "UniVibe is in open testing: any email works and you're in straight away."
+        ? "Uni-Verse is in open testing: any email works and you're in straight away."
         : collegeEmailProves()
           ? <>Students with a {domains} email are verified instantly. Others can verify with a college ID.</>
           : "After signing up, verify you're a student by uploading your college ID."}</p>

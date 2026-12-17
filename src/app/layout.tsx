@@ -7,10 +7,10 @@ import "./globals.css";
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "UniVibe — Your Campus, Your Community", template: "%s · UniVibe" },
+  title: { default: "Uni-Verse — Your Campus, Your Community", template: "%s · Uni-Verse" },
   description: "The verified student community for SRMIST: friends, seniors, mentors and campus guidance.",
-  applicationName: "UniVibe",
-  appleWebApp: { capable: true, title: "UniVibe", statusBarStyle: "black-translucent" },
+  applicationName: "Uni-Verse",
+  appleWebApp: { capable: true, title: "Uni-Verse", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };
 export async function generateViewport(): Promise<Viewport> {

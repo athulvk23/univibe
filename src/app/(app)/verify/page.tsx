@@ -24,7 +24,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
     "SELECT status, review_note FROM student_verifications WHERE user_id = ? AND method = 'id_card' ORDER BY id DESC LIMIT 1", u.id);
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Verify you're a student" subtitle="UniVibe is for verified students only. This keeps everyone safe." />
+      <PageHeader title="Verify you're a student" subtitle="Uni-Verse is for verified students only. This keeps everyone safe." />
       {sp.error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">That verification link is invalid or expired. Request a new one below.</p>}
       {u.verification_status === "verified" && (
         <Card className="mb-4 flex items-center gap-3 p-5"><CheckCircle2 className="size-6 text-emerald-600" />
@@ -38,7 +38,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
               <p className="font-medium">Step 1 · Confirm your email</p>
               {u.email_verified_at ? <p className="mt-1 text-sm text-emerald-700">Email confirmed.</p> : (
                 <>
-                  <p className="mt-1 text-sm text-zinc-500">We sent a link to your email. {showTestMailbox && <>While UniVibe is in testing, open your <a className="text-brand-700 underline" href="/dev/mailbox">test mailbox</a> to find it.</>}</p>
+                  <p className="mt-1 text-sm text-zinc-500">We sent a link to your email. {showTestMailbox && <>While Uni-Verse is in testing, open your <a className="text-brand-700 underline" href="/dev/mailbox">test mailbox</a> to find it.</>}</p>
                   <form action={async () => { "use server"; await resendVerification(); }} className="mt-3"><Submit size="sm" variant="secondary">Resend email</Submit></form>
                 </>
               )}

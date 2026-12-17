@@ -20,7 +20,7 @@ const registerSchema = z.object({
   full_name: z.string().trim().min(2, "Enter your full name").max(80),
   email: z.string().trim().toLowerCase().email("Enter a valid email").max(120),
   password,
-  age: z.coerce.number().int().min(17, "You must be at least 17 to join UniVibe").max(99),
+  age: z.coerce.number().int().min(17, "You must be at least 17 to join Uni-Verse").max(99),
   department: z.enum(DEPARTMENTS, { message: "Choose a department" }),
   degree: z.enum(DEGREES, { message: "Choose a degree" }),
   academic_year: z.coerce.number().int().min(1).max(6),
@@ -32,7 +32,7 @@ const registerSchema = z.object({
 
 async function sendVerification(userId: string, email: string) {
   const t = await issueToken(userId, "verify_email", 48);
-  await sendMail(email, "Verify your UniVibe email", `Confirm your email: ${await appUrl()}/verify-email?token=${t}\nThis link expires in 48 hours.`);
+  await sendMail(email, "Verify your Uni-Verse email", `Confirm your email: ${await appUrl()}/verify-email?token=${t}\nThis link expires in 48 hours.`);
 }
 
 export async function register(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -90,7 +90,7 @@ export async function forgotPassword(_: ActionResult | null, fd: FormData): Prom
   const u = await get<{ id: string }>("SELECT id FROM users WHERE lower(email) = ? AND status = 'active'", email);
   if (u) {
     const t = await issueToken(u.id, "reset_password", 1);
-    await sendMail(email, "Reset your UniVibe password", `Reset your password: ${await appUrl()}/reset-password?token=${t}\nThis link expires in 1 hour. Ignore this email if you didn't ask for it.`);
+    await sendMail(email, "Reset your Uni-Verse password", `Reset your password: ${await appUrl()}/reset-password?token=${t}\nThis link expires in 1 hour. Ignore this email if you didn't ask for it.`);
   }
   return ok("If that email has an account, a reset link is on its way.");
 }

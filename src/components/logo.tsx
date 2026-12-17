@@ -1,11 +1,12 @@
 import Link from "next/link";
+import Image from "next/image";
+import logo from "../../public/brand/logo.png";
+
 export function Logo({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className="flex items-center gap-2 font-semibold tracking-tight text-zinc-900">
-      <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-strong text-white shadow-sm glow-brand">
-        <svg viewBox="0 0 24 24" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M6 5v7a6 6 0 0 0 12 0V5" /></svg>
-      </span>
-      UniVibe
+    <Link href={href} className="flex shrink-0 items-center gap-2 whitespace-nowrap font-semibold tracking-tight text-zinc-900">
+      <Image src={logo} alt="" width={28} height={32} priority className="h-8 w-auto drop-shadow-[0_2px_8px_rgba(139,92,246,0.35)]" />
+      Uni-Verse
     </Link>
   );
 }

@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   serverExternalPackages: ["bcryptjs"],
   experimental: { serverActions: { bodySizeLimit: "5mb", allowedOrigins: isProd ? [] : testHosts.map((h) => (h.startsWith("192.") ? `${h}:3000` : h)) } },
+  // The app was renamed from UniVibe to Uni-Verse: the old address forwards to the new one, keeping the path.
+  async redirects() {
+    return [{ source: "/:path*", has: [{ type: "host", value: "univibe-sand.vercel.app" }], destination: "https://uni-verse-srm.vercel.app/:path*", permanent: false }];
+  },
   async headers() {
     return [{
       source: "/(.*)",

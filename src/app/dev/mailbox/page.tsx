@@ -20,7 +20,7 @@ export default async function Mailbox() {
     <div className="mx-auto max-w-3xl px-5 py-8">
       <Logo />
       <h1 className="mt-6 text-2xl font-semibold">Test mailbox</h1>
-      <p className="mt-1 text-sm text-zinc-500">UniVibe is in testing, so emails appear here instead of your real inbox.</p>
+      <p className="mt-1 text-sm text-zinc-500">Uni-Verse is in testing, so emails appear here instead of your real inbox.</p>
       <div className="mt-6 space-y-3">
         {mails.length === 0 && <p className="text-sm text-zinc-500">No emails yet.</p>}
         {mails.map((m) => (

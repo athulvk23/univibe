@@ -16,7 +16,7 @@ export async function sendMail(to: string, subject: string, body: string) {
       host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 465), secure: Number(process.env.SMTP_PORT || 465) === 465,
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     });
-    await transport.sendMail({ from: process.env.SMTP_FROM || `UniVibe <${process.env.SMTP_USER}>`, to, subject, text: body });
+    await transport.sendMail({ from: process.env.SMTP_FROM || `Uni-Verse <${process.env.SMTP_USER}>`, to, subject, text: body });
     return;
   }
   await run("INSERT INTO dev_mailbox (to_email, subject, body) VALUES (?,?,?)", to, subject, body);

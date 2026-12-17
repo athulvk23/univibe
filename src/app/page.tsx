@@ -1,4 +1,6 @@
 import Link from "next/link";
+import Image from "next/image";
+import logo from "../../public/brand/logo.png";
 import { redirect } from "next/navigation";
 import { Users, MessageCircleQuestion, GraduationCap, ShieldCheck, Compass, Sparkles } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
@@ -11,7 +13,7 @@ const features = [
   { icon: MessageCircleQuestion, title: "Ask a Senior", text: "Electives, exams, internships, placements — get answers from people who've been there." },
   { icon: GraduationCap, title: "Mentorship Hub", text: "Request a mentor for academics or career goals and keep track of your progress." },
   { icon: Users, title: "Private messaging", text: "Chat one-to-one, only after both of you accept the connection." },
-  { icon: ShieldCheck, title: "Students only", text: "College email or ID verification keeps UniVibe a safe, student-only space." },
+  { icon: ShieldCheck, title: "Students only", text: "College email or ID verification keeps Uni-Verse a safe, student-only space." },
   { icon: Sparkles, title: "Guidance Hub", text: "Clearly labelled official info and student advice, in one organised place." },
 ];
 
@@ -24,11 +26,12 @@ export default async function Landing() {
         <div className="flex items-center gap-1 sm:gap-2">
           <ThemeToggle />
           <LinkButton href="/login" variant="ghost" size="sm">Log in</LinkButton>
-          <LinkButton href="/register" size="sm">Join UniVibe</LinkButton>
+          <LinkButton href="/register" size="sm">Join<span className="hidden sm:inline"> Uni-Verse</span></LinkButton>
         </div>
       </header>
       <main>
         <section className="mx-auto max-w-6xl px-5 pb-16 pt-10 text-center sm:pt-20">
+          <Image src={logo} alt="Uni-Verse logo" priority className="mx-auto mb-6 h-24 w-auto drop-shadow-[0_8px_32px_rgba(139,92,246,0.45)] sm:h-28" />
           <p className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700 ring-1 ring-brand-200">
             Now open for SRMIST · Kattankulathur
           </p>
@@ -59,7 +62,7 @@ export default async function Landing() {
         </section>
       </main>
       <footer className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 py-8 text-sm text-zinc-500">
-        <span>© {new Date().getFullYear()} UniVibe · Independent student project, not an official SRMIST service.</span>
+        <span>© {new Date().getFullYear()} Uni-Verse · Independent student project, not an official SRMIST service.</span>
         <span className="flex gap-4"><Link href="/legal/privacy">Privacy</Link><Link href="/legal/terms">Terms</Link><Link href="/legal/guidelines">Guidelines</Link></span>
       </footer>
     </div>

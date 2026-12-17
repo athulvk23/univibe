@@ -1,6 +1,6 @@
 # Launch and hosting
 
-**Live app:** https://univibe-sand.vercel.app (Vercel Hobby, region `bom1` Mumbai) — free, always on, no PC needed.
+**Live app:** https://uni-verse-srm.vercel.app (Vercel Hobby, region `bom1` Mumbai) — free, always on, no PC needed.
 
 | Piece | Where | Free-tier notes |
 |---|---|---|

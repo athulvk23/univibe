@@ -53,7 +53,7 @@ await tx(async () => {
   await run("INSERT INTO users (id, email, password_hash, email_verified_at, role, is_demo) VALUES ('demo-admin','admin@demo.univibe.local',?,now(),'admin',1) ON CONFLICT DO NOTHING", adminPw);
   await run("UPDATE users SET password_hash = ? WHERE id = 'demo-admin'", adminPw); // keeps DB and saved file in step
   fs.writeFileSync(credFile, 'admin@demo.univibe.local\n' + adminPlain + '\n');
-  await run("INSERT INTO profiles (user_id, full_name, age, department, degree, academic_year, bio, show_in_discover, verification_status) VALUES ('demo-admin','UniVibe Admin (demo)',25,'Other','Other',6,'Demo administrator account.',0,'verified') ON CONFLICT DO NOTHING");
+  await run("INSERT INTO profiles (user_id, full_name, age, department, degree, academic_year, bio, show_in_discover, verification_status) VALUES ('demo-admin','Uni-Verse Admin (demo)',25,'Other','Other',6,'Demo administrator account.',0,'verified') ON CONFLICT DO NOTHING");
   for (const [i, [name, dept, deg, yr, age, ints, skills, bio]] of S.entries()) {
     const pending = i === S.length - 1;
     await run("INSERT INTO users (id, email, password_hash, email_verified_at, is_demo, created_at) VALUES (?,?,?,now(),1,now() + ?::interval) ON CONFLICT DO NOTHING", id(i), email(name), pw, `-${30 - i} days`);
@@ -153,7 +153,7 @@ await tx(async () => {
     for (const [s, t, b, a] of R) await run("INSERT INTO resources (section, title, body, source_type, author_id, is_demo) VALUES (?,?,?, 'student', ?, 1)", s, t, b, id(a));
   }
   if (!(await get("SELECT 1 FROM announcements WHERE created_by = 'demo-admin'")))
-    await run("INSERT INTO announcements (title, body, created_by) VALUES (?,?, 'demo-admin')", "Welcome to UniVibe (demo data)", "This is sample content for local development. Swipe in Discover to find your people!");
+    await run("INSERT INTO announcements (title, body, created_by) VALUES (?,?, 'demo-admin')", "Welcome to Uni-Verse (demo data)", "This is sample content for local development. Swipe in Discover to find your people!");
   if (!(await get("SELECT 1 FROM notifications WHERE user_id = ?", id(0)))) {
     const N = [["connection_request", "Arjun Menon wants to connect", "", "/connections?tab=incoming"], ["connection_request", "Tanvi Shah wants to connect", "", "/connections?tab=incoming"],
       ["question_reply", "Nikhil Joshi answered your question", "When should 2nd-year CSE students start applying…", "/ask"], ["message", "New message from Nikhil Joshi", "👍 also check the Ask a Senior thread…", `/messages/${conv}`]];

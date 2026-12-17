@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <h1 className="text-xl font-semibold">Welcome back</h1>
-      <p className="mt-1 text-sm text-zinc-500">Log in to your UniVibe account.</p>
+      <p className="mt-1 text-sm text-zinc-500">Log in to your Uni-Verse account.</p>
       {reset && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Password updated. Log in with your new password.</p>}
       <ActionForm action={login} className="mt-6 space-y-4">
         <Field label="College email"><Input name="email" type="email" autoComplete="email" required /></Field>

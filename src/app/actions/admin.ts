@@ -22,7 +22,7 @@ export async function reviewVerification(_: ActionResult | null, fd: FormData): 
   await tx(async () => {
     await run("UPDATE student_verifications SET status = ?, reviewer_id = ?, review_note = ?, reviewed_at = now() WHERE id = ?", approve ? "approved" : "rejected", a.id, note || null, id);
     await run("UPDATE profiles SET verification_status = ? WHERE user_id = ?", approve ? "verified" : "rejected", v.user_id);
-    await notify(v.user_id, "verification", approve ? "You're verified!" : "Verification needs another look", approve ? "Your student ID was approved. Welcome to UniVibe." : note, approve ? "/home" : "/verify");
+    await notify(v.user_id, "verification", approve ? "You're verified!" : "Verification needs another look", approve ? "Your student ID was approved. Welcome to Uni-Verse." : note, approve ? "/home" : "/verify");
     await audit(a.id, approve ? "approve_verification" : "reject_verification", `user:${v.user_id}`, note);
   });
   return done(approve ? "Approved." : "Rejected.");

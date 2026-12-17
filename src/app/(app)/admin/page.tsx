@@ -65,7 +65,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     <div className="flex justify-end gap-2">
                       {u.status !== "active" && <ActionForm action={setUserStatus}><Hidden name="user_id" value={u.id} /><Hidden name="status" value="active" /><Submit size="sm" variant="secondary">Reactivate</Submit></ActionForm>}
                       {u.status === "active" && <ActionForm action={setUserStatus} confirm={`Suspend ${u.full_name}?`}><Hidden name="user_id" value={u.id} /><Hidden name="status" value="suspended" /><Submit size="sm" variant="secondary">Suspend</Submit></ActionForm>}
-                      {u.status !== "removed" && <ActionForm action={setUserStatus} confirm={`Remove ${u.full_name} from UniVibe?`}><Hidden name="user_id" value={u.id} /><Hidden name="status" value="removed" /><Submit size="sm" variant="danger">Remove</Submit></ActionForm>}
+                      {u.status !== "removed" && <ActionForm action={setUserStatus} confirm={`Remove ${u.full_name} from Uni-Verse?`}><Hidden name="user_id" value={u.id} /><Hidden name="status" value="removed" /><Submit size="sm" variant="danger">Remove</Submit></ActionForm>}
                     </div>
                   )}</td>
                 </tr>

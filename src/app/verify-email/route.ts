@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     if (domainProves) {
       await run("UPDATE profiles SET verification_status = 'verified' WHERE user_id = ?", userId);
       await run("INSERT INTO student_verifications (user_id, method, status, reviewed_at) VALUES (?, 'email', 'approved', now())", userId);
-      await notify(userId, "verification", "You're verified!", "Your college email confirmed you as a student. Welcome to UniVibe.", "/home");
+      await notify(userId, "verification", "You're verified!", "Your college email confirmed you as a student. Welcome to Uni-Verse.", "/home");
     }
   });
   return NextResponse.redirect(new URL("/verify?done=1", base));

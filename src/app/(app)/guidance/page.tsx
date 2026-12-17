@@ -53,7 +53,7 @@ export default async function GuidancePage({ searchParams }: { searchParams: Pro
               <h3 className="mt-3 font-semibold">{r.title}</h3>
               <p className="mt-1.5 whitespace-pre-wrap text-sm text-zinc-600">{r.body}</p>
               <div className="mt-auto flex items-center justify-between pt-4 text-xs text-zinc-500">
-                <span>{r.full_name ? `By ${r.full_name}` : "UniVibe team"} · {timeAgo(r.created_at)}</span>
+                <span>{r.full_name ? `By ${r.full_name}` : "Uni-Verse team"} · {timeAgo(r.created_at)}</span>
                 {r.url && <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">Source<ExternalLink className="size-3" /></a>}
               </div>
             </Card>

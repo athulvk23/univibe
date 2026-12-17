@@ -24,7 +24,7 @@ test("theme: premium black by default, switch to light persists", async ({ page 
 
 test("PWA: manifest and app icons are served", async ({ request }) => {
   const m = await (await request.get("/manifest.webmanifest")).json();
-  expect(m.short_name).toBe("UniVibe");
+  expect(m.short_name).toBe("Uni-Verse");
   for (const i of m.icons) expect((await request.get(i.src)).headers()["content-type"]).toContain("image/png");
 });
 
