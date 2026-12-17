@@ -42,7 +42,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
             {mine ? (
               <>
                 <Link href={`/ask/${id}/edit`} className="inline-flex items-center gap-1 text-xs hover:text-zinc-900"><Pencil className="size-3.5" />Edit</Link>
-                <ActionForm action={deleteQuestion} confirm="Delete this question and all its answers?"><input type="hidden" name="id" value={id} />
+                <ActionForm action={deleteQuestion} confirm="This deletes the question and all its answers." confirmLabel="Delete"><input type="hidden" name="id" value={id} />
                   <button className="inline-flex items-center gap-1 text-xs hover:text-red-600"><Trash2 className="size-3.5" />Delete</button></ActionForm>
               </>
             ) : <ReportButton type="question" id={id} />}
@@ -65,7 +65,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
                 <ThumbsUp className="size-3.5" />Helpful{a.helpful ? ` · ${a.helpful}` : ""}</button>
             </ActionForm>
             {a.author_id === u.id
-              ? <ActionForm action={deleteAnswer} confirm="Delete your answer?"><input type="hidden" name="id" value={a.id} /><button className="text-xs text-zinc-500 hover:text-red-600">Delete</button></ActionForm>
+              ? <ActionForm action={deleteAnswer} confirm="Your answer will be deleted." confirmLabel="Delete"><input type="hidden" name="id" value={a.id} /><button className="text-xs text-zinc-500 hover:text-red-600">Delete</button></ActionForm>
               : <ReportButton type="answer" id={a.id} />}
           </div>
           <div className="mt-3 space-y-2 border-l-2 border-zinc-100 pl-4">

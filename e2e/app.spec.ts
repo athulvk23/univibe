@@ -131,10 +131,25 @@ test("mentorship: B becomes a mentor, A requests, B accepts", async () => {
   await toast(pageB, "Mentorship accepted");
 });
 
+test("remove connection works through the in-app confirmation (Cancel keeps it)", async () => {
+  await pageA.goto("/connections");
+  const row = pageA.locator("div").filter({ hasText: B.name }).filter({ has: pageA.getByRole("button", { name: "Remove" }) }).last();
+  await row.getByRole("button", { name: "Remove" }).click();
+  await pageA.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(pageA.getByText(B.name)).toBeVisible();
+  await row.getByRole("button", { name: "Remove" }).click();
+  await pageA.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
+  await toast(pageA, "Connection removed");
+  await expect(pageA.locator("a[href^='/profile/']").filter({ hasText: B.name })).toHaveCount(0);
+  // messaging is now closed for both sides
+  await pageA.goto(`/messages?to=${bId}`);
+  await expect(pageA).toHaveURL(/\/connections/);
+});
+
 test("blocking stops messaging and hides the profile", async () => {
-  pageB.on("dialog", (d) => d.accept());
   await pageB.goto(`/profile/${aId}`);
   await pageB.getByRole("button", { name: "Block" }).click();
+  await pageB.getByRole("alertdialog").getByRole("button", { name: "Block" }).click();
   await expect(pageB).toHaveURL(/tab=blocked/);
   const r = await pageA.request.get(`/profile/${bId}`);
   expect(r.status()).toBe(404);

@@ -61,8 +61,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
         </Card>
       )}
       <div className="flex flex-wrap items-center gap-4 px-1">
-        {connected && <ActionForm action={removeConnection} confirm="Remove this connection?"><input type="hidden" name="target" value={id} /><button className="text-xs text-zinc-500 hover:text-zinc-800">Remove connection</button></ActionForm>}
-        <ActionForm action={blockUser} confirm={`Block ${p.full_name}? They won't be able to find or message you.`}>
+        {connected && <ActionForm action={removeConnection} confirm="This person will be removed from your connections." confirmLabel="Remove"><input type="hidden" name="target" value={id} /><button className="text-xs text-zinc-500 hover:text-zinc-800">Remove connection</button></ActionForm>}
+        <ActionForm action={blockUser} confirm={`${p.full_name} won't be able to find you, see your profile or message you.`} confirmLabel="Block">
           <input type="hidden" name="target" value={id} /><input type="hidden" name="redirect" value="1" />
           <button className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-red-600"><Ban className="size-3.5" />Block</button>
         </ActionForm>

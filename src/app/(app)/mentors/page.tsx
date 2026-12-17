@@ -44,7 +44,7 @@ export default async function MentorsPage({ searchParams }: { searchParams: Prom
             <ActionForm action={updateMentorship}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="op" value="accept" /><Submit size="sm">Accept</Submit></ActionForm>
           </>)}
           {role === "mentee" && r.status === "pending" && <ActionForm action={updateMentorship}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="op" value="withdraw" /><Submit variant="secondary" size="sm">Withdraw</Submit></ActionForm>}
-          {r.status === "accepted" && <ActionForm action={updateMentorship} confirm="End this mentorship?"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="op" value="end" /><Submit variant="ghost" size="sm">End mentorship</Submit></ActionForm>}
+          {r.status === "accepted" && <ActionForm action={updateMentorship} confirm="Both of you will be notified." confirmLabel="End mentorship"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="op" value="end" /><Submit variant="ghost" size="sm">End mentorship</Submit></ActionForm>}
         </div>
       </Card>
     );

@@ -68,7 +68,7 @@ export default async function SettingsPage() {
       <Card className="border-red-200 p-6">
         <h2 className="font-semibold text-red-700">Delete account</h2>
         <p className="mt-1 text-sm text-zinc-600">Permanently deletes your profile, messages, connections, questions and uploads. This cannot be undone.</p>
-        <ActionForm action={deleteAccount} confirm="Permanently delete your UniVibe account? This cannot be undone." className="mt-3 flex gap-2">
+        <ActionForm action={deleteAccount} confirm="This permanently deletes your profile, messages, connections and uploads. It cannot be undone." confirmLabel="Delete forever" className="mt-3 flex gap-2">
           <Input name="password" type="password" placeholder="Confirm with your password" required className="max-w-xs" />
           <Submit variant="danger" size="sm">Delete account</Submit>
         </ActionForm>

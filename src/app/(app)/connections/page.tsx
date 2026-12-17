@@ -60,7 +60,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
     body = friends.length ? friends.map((p) => (
       <Row key={p.id} p={p}>
         <LinkButton href={`/messages?to=${p.id}`} size="sm" variant="secondary">Message</LinkButton>
-        <ActionForm action={removeConnection} confirm={`Remove ${p.full_name} from your connections?`}><input type="hidden" name="target" value={p.id} /><Submit variant="ghost" size="sm">Remove</Submit></ActionForm>
+        <ActionForm action={removeConnection} confirm={`${p.full_name} will be removed from your connections. You can connect again later.`} confirmLabel="Remove"><input type="hidden" name="target" value={p.id} /><Submit variant="ghost" size="sm">Remove</Submit></ActionForm>
       </Row>
     )) : <EmptyState icon={<Users className="size-6" />} title="No connections yet" text="Swipe through Discover to find students who share your interests." action={<LinkButton href="/discover" size="sm">Start discovering</LinkButton>} />;
   }
