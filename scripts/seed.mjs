@@ -2,13 +2,20 @@
 // and uses @demo.univibe.local emails. Safe to re-run: fixed IDs + INSERT OR IGNORE.
 // Remove everything with: npm run db:unseed
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { dbPath } from "../db/migrate.mjs";
 import { openDb } from "../db/migrate.mjs";
 
 if (process.env.NODE_ENV === "production") { console.error("Refusing to seed demo data in production."); process.exit(1); }
 const db = openDb();
 const run = (sql, ...p) => db.prepare(sql).run(...p);
 const pw = bcrypt.hashSync("Demo@1234", 10);
-const adminPw = bcrypt.hashSync("Admin@1234", 10);
+// Admin password is random (never committed); saved to data/admin-credentials.txt, which is git-ignored.
+const credFile = path.join(path.dirname(dbPath()), "admin-credentials.txt");
+const adminPlain = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString("base64url") + "9a";
+const adminPw = bcrypt.hashSync(adminPlain, 10);
 
 const S = [ // name, dept, degree, year, age, interests, skills, bio
   ["Aarav Sharma", "Computer Science & Engineering", "B.Tech", 2, 19, ["Coding", "AI/ML", "Cricket", "Music"], ["Python", "React"], "2nd-year CSE. Building small ML projects and always up for a cricket match at the ground."],
@@ -44,6 +51,7 @@ const email = (n) => n.toLowerCase().replace(/[^a-z ]/g, "").trim().replace(/\s+
 db.exec("BEGIN");
 try {
   run("INSERT OR IGNORE INTO users (id, email, password_hash, email_verified_at, role, is_demo) VALUES ('demo-admin','admin@demo.univibe.local',?,datetime('now'),'admin',1)", adminPw);
+  if (!fs.existsSync(credFile)) { run("UPDATE users SET password_hash = ? WHERE id = 'demo-admin'", adminPw); fs.writeFileSync(credFile, 'admin@demo.univibe.local\n' + adminPlain + '\n'); }
   run("INSERT OR IGNORE INTO profiles (user_id, full_name, age, department, degree, academic_year, bio, show_in_discover, verification_status) VALUES ('demo-admin','UniVibe Admin (demo)',25,'Other','Other',6,'Demo administrator account.',0,'verified')");
   S.forEach(([name, dept, deg, yr, age, ints, skills, bio], i) => {
     const pending = i === S.length - 1;
@@ -152,5 +160,5 @@ try {
   }
   if (!db.prepare("SELECT 1 FROM reports").get()) run("INSERT INTO reports (reporter_id, target_type, target_id, reason, details) VALUES (?, 'user', ?, 'Spam or scam', 'Demo report: kept sending assignment-help ads.')", id(3), id(19));
   db.exec("COMMIT");
-  console.log(`Seeded demo data: ${S.length} students + 1 admin.\n  Student login: aarav.sharma@demo.univibe.local / Demo@1234\n  Admin login:   admin@demo.univibe.local / Admin@1234`);
+  console.log(`Seeded demo data: ${S.length} students + 1 admin.\n  Student login: aarav.sharma@demo.univibe.local / Demo@1234\n  Admin login:   admin@demo.univibe.local / password in data/admin-credentials.txt`);
 } catch (e) { db.exec("ROLLBACK"); throw e; }

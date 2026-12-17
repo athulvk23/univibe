@@ -32,7 +32,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
               <p className="font-medium">Step 1 · Confirm your email</p>
               {u.email_verified_at ? <p className="mt-1 text-sm text-emerald-700">Email confirmed.</p> : (
                 <>
-                  <p className="mt-1 text-sm text-zinc-500">We sent a link to your email. {process.env.NODE_ENV !== "production" && <>In local development, open the <a className="text-brand-700 underline" href="/dev/mailbox">dev mailbox</a>.</>}</p>
+                  <p className="mt-1 text-sm text-zinc-500">We sent a link to your email. {process.env.NODE_ENV !== "production" && <>While UniVibe is in testing, open your <a className="text-brand-700 underline" href="/dev/mailbox">test mailbox</a> to find it.</>}</p>
                   <form action={async () => { "use server"; await resendVerification(); }} className="mt-3"><Submit size="sm" variant="secondary">Resend email</Submit></form>
                 </>
               )}

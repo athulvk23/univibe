@@ -29,9 +29,9 @@ const registerSchema = z.object({
   agree: z.literal("on", { message: "Please accept the terms and community guidelines" }),
 });
 
-function sendVerification(userId: string, email: string) {
+async function sendVerification(userId: string, email: string) {
   const t = issueToken(userId, "verify_email", 48);
-  sendMail(email, "Verify your UniVibe email", `Confirm your email: ${appUrl()}/verify-email?token=${t}\nThis link expires in 48 hours.`);
+  sendMail(email, "Verify your UniVibe email", `Confirm your email: ${await appUrl()}/verify-email?token=${t}\nThis link expires in 48 hours.`);
 }
 
 export async function register(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -47,7 +47,7 @@ export async function register(_: ActionResult | null, fd: FormData): Promise<Ac
     run(`INSERT INTO profiles (user_id, full_name, age, department, degree, academic_year, campus, bio, interests)
          VALUES (?,?,?,?,?,?,?,?,?)`, id, d.full_name, d.age, d.department, d.degree, d.academic_year, d.campus, d.bio, JSON.stringify(d.interests));
   });
-  sendVerification(id, d.email);
+  await sendVerification(id, d.email);
   await createSession(id);
   redirect("/verify");
 }
@@ -74,7 +74,7 @@ export async function resendVerification(): Promise<ActionResult> {
   const u = await requireUser();
   if (u.email_verified_at) return ok("Your email is already verified.");
   if (!rateLimit(`resend:${u.id}`, 3, 3600_000)) return fail("Please wait before requesting another email.");
-  sendVerification(u.id, u.email);
+  await sendVerification(u.id, u.email);
   return ok("Verification email sent.");
 }
 
@@ -84,7 +84,7 @@ export async function forgotPassword(_: ActionResult | null, fd: FormData): Prom
   const u = get<{ id: string }>("SELECT id FROM users WHERE email = ? AND status = 'active'", email);
   if (u) {
     const t = issueToken(u.id, "reset_password", 1);
-    sendMail(email, "Reset your UniVibe password", `Reset your password: ${appUrl()}/reset-password?token=${t}\nThis link expires in 1 hour. Ignore this email if you didn't ask for it.`);
+    sendMail(email, "Reset your UniVibe password", `Reset your password: ${await appUrl()}/reset-password?token=${t}\nThis link expires in 1 hour. Ignore this email if you didn't ask for it.`);
   }
   return ok("If that email has an account, a reset link is on its way.");
 }

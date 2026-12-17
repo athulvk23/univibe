@@ -1,19 +1,24 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { all } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
 import { Logo } from "@/components/logo";
 
 export const metadata = { title: "Dev mailbox" };
 export const dynamic = "force-dynamic";
-/** Development only: shows emails the app would have sent (verification, password reset). */
-export default function Mailbox() {
+/** Development only: shows emails the app would have sent. Students see only their own mail; admins see all. */
+export default async function Mailbox() {
   if (process.env.NODE_ENV === "production") notFound();
-  const mails = all<{ id: number; to_email: string; subject: string; body: string; created_at: string }>("SELECT * FROM dev_mailbox ORDER BY id DESC LIMIT 30");
+  const me = await getCurrentUser();
+  if (!me) redirect("/login");
+  const mails = me.role === "admin"
+    ? all<{ id: number; to_email: string; subject: string; body: string; created_at: string }>("SELECT * FROM dev_mailbox ORDER BY id DESC LIMIT 50")
+    : all<{ id: number; to_email: string; subject: string; body: string; created_at: string }>("SELECT * FROM dev_mailbox WHERE to_email = ? ORDER BY id DESC LIMIT 20", me.email);
   const linkify = (s: string) => s.split(/(https?:\/\/\S+)/).map((p, i) => (p.startsWith("http") ? <a key={i} href={p} className="text-brand-700 underline break-all">{p}</a> : p));
   return (
     <div className="mx-auto max-w-3xl px-5 py-8">
       <Logo />
-      <h1 className="mt-6 text-2xl font-semibold">Dev mailbox</h1>
-      <p className="mt-1 text-sm text-zinc-500">Local development only — no real emails are sent. Configure a mail provider before launch.</p>
+      <h1 className="mt-6 text-2xl font-semibold">Test mailbox</h1>
+      <p className="mt-1 text-sm text-zinc-500">UniVibe is in testing, so emails appear here instead of your real inbox.</p>
       <div className="mt-6 space-y-3">
         {mails.length === 0 && <p className="text-sm text-zinc-500">No emails yet.</p>}
         {mails.map((m) => (
